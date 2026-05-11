@@ -1,7 +1,9 @@
 .layout {
   display: flex;
-  height: 100vh;
+  min-height: 100vh;
   overflow: hidden;
+  background: var(--gray-50);
+  color: var(--gray-900);
 }
 
 .content {
@@ -11,8 +13,9 @@
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  transition: margin-left 0.25s ease;
+  transition: margin-left 0.3s ease-in-out;
   background: var(--gray-50);
+  min-width: 0;
 }
 
 .content.contentExpanded {
@@ -21,6 +24,22 @@
 
 .main {
   flex: 1;
-  min-height: 0;        /* bắt buộc để flex child scroll được */
-  overflow: hidden;     /* page component tự quản lý scroll */
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 16px 32px 32px;
+}
+
+@media (max-width: 1024px) {
+  .content,
+  .content.contentExpanded {
+    margin-left: 0;
+  }
+
+  .main {
+    padding: 16px;
+  }
 }

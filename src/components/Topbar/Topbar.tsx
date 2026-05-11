@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import styles from './Topbar.module.css';
 import { useApp } from '@/context/AppContext';
+import { Bell, CalendarDays, ChevronRight, Home, UserRound } from 'lucide-react';
 
 const PAGE_LABELS: Record<string, string> = {
   dashboard: 'Trang Chủ',
@@ -91,8 +92,11 @@ export default function Topbar() {
             <span className={styles.breadcrumbCurrent}>Trang Chủ</span>
           ) : (
             <>
-              <span className={styles.breadcrumbRoot}>Trang chủ</span>
-              <span className={styles.breadcrumbSep}>/</span>
+              <span className={styles.breadcrumbRoot}>
+                <Home size={15} />
+                Trang chủ
+              </span>
+              <ChevronRight size={14} className={styles.breadcrumbSep} />
               <span className={styles.breadcrumbCurrent}>{currentLabel}</span>
             </>
           )}
@@ -101,7 +105,10 @@ export default function Topbar() {
 
       <div className={styles.right}>
         <div className={styles.monthPicker}>
-          <span className={styles.monthLabel}>📅 Tháng:</span>
+          <span className={styles.monthLabel}>
+            <CalendarDays size={16} />
+            Tháng:
+          </span>
           {!mounted || loadingMonths ? (
             <span className={styles.monthLoading}>…</span>
           ) : months.length === 0 ? (
@@ -122,10 +129,12 @@ export default function Topbar() {
           )}
         </div>
         <button className={styles.iconBtn} title="Thông báo">
-          🔔
+          <Bell size={18} />
           <span className={styles.notifDot} />
         </button>
-        <button className={styles.iconBtn} title="Tài khoản">👤</button>
+        <button className={styles.iconBtn} title="Tài khoản">
+          <UserRound size={18} />
+        </button>
       </div>
     </header>
   );

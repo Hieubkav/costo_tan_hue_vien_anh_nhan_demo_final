@@ -25,12 +25,12 @@
   --gray-900: #0f172a;
 
   /* Sidebar */
-  --sidebar-bg: #0f172a;
-  --sidebar-width: 260px;
-  --sidebar-collapsed: 68px;
+  --sidebar-bg: #ffffff;
+  --sidebar-width: 280px;
+  --sidebar-collapsed: 80px;
 
   /* Layout */
-  --topbar-h: 64px;
+  --topbar-h: 54px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
