@@ -96,6 +96,10 @@
 
 /* ── Buttons ─────────────────────────────────────── */
 .btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: var(--primary);
   color: white;
   padding: 10px 20px;
@@ -109,6 +113,10 @@
 .btnPrimary:hover { background: var(--primary-dark); }
 
 .btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: var(--gray-100);
   color: var(--gray-700);
   padding: 10px 20px;
@@ -122,6 +130,10 @@
 .btnSecondary:hover { background: var(--gray-200); }
 
 .btnDanger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: var(--danger);
   color: white;
   padding: 10px 20px;
@@ -171,7 +183,14 @@
   border-bottom: 1px solid var(--gray-100);
 }
 
-.formTitle { font-size: 17px; font-weight: 800; color: var(--gray-900); }
+.formTitle {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--gray-900);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .formClose {
   width: 32px;
@@ -243,7 +262,17 @@
   animation: slideUp 0.2s ease;
 }
 
-.confirmIcon { font-size: 48px; margin-bottom: 14px; }
+.confirmIcon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--gray-100);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .confirmTitle { font-size: 18px; font-weight: 800; color: var(--gray-900); margin-bottom: 10px; }
 .confirmDesc { font-size: 13.5px; color: var(--gray-500); line-height: 1.6; margin-bottom: 24px; }
 .confirmActions { display: flex; gap: 10px; justify-content: center; }
@@ -417,6 +446,9 @@
 }
 
 .selectedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 10px;
   font-weight: 700;
   background: #ede9fe;
@@ -507,7 +539,11 @@
   text-align: center;
   color: var(--gray-400);
 }
-.emptyIcon { font-size: 48px; display: block; margin-bottom: 12px; }
+.emptyIcon {
+  color: var(--gray-300);
+  display: inline-flex;
+  margin-bottom: 12px;
+}
 .empty p { font-size: 14px; line-height: 1.6; }
 
 /* ── Loading state ───────────────────────────────── */
@@ -543,6 +579,9 @@
 
 /* ── Error chip ──────────────────────────────────── */
 .errorChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--danger);

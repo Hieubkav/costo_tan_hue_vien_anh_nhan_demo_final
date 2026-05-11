@@ -4,18 +4,11 @@ import s from '@/styles/table.module.css';
 import styles from './ImportEmployees.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
+import { AlertTriangle, Bell, CheckCircle2, Download, Edit3, Info, Link2, Plus, Save, Search, Trash2, Upload, XCircle } from 'lucide-react';
 
 
-const IconDownload = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-  </svg>
-);
-const IconUpload = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-  </svg>
-);
+const IconDownload = () => <Download size={14} strokeWidth={2.2} />;
+const IconUpload = () => <Upload size={14} strokeWidth={2.2} />;
 
 const DAY_COUNT = 31;
 
@@ -378,7 +371,7 @@ export default function ImportEmployees() {
       {/* Action bar */}
       <div className={s.actionBar}>
         <div className={s.actionBarLeft}>
-          {error && <span className={s.errorChip}>⚠ {error}</span>}
+          {error && <span className={s.errorChip}><AlertTriangle size={14} /> {error}</span>}
           {!error && (
             <LimitSelector total={total} shown={rows.length} limit={limit}
               onLimit={loadWithLimit} />
@@ -412,7 +405,7 @@ export default function ImportEmployees() {
             <>
               <button className={`${s.btnAction} ${styles.btnRelinkAction}`}
                 onClick={() => { setBulkForm({ departmentId:'', maPb:'', specialGroup:'', groupCodeEndDate:'' }); setShowBulkEdit(true); }}>
-                ✏️ <span>Cập nhật</span>
+                <Edit3 size={14} /> <span>Cập nhật</span>
               </button>
               <div className={s.dividerV} />
             </>
@@ -425,7 +418,7 @@ export default function ImportEmployees() {
             disabled={loading || rows.length === 0}
             title="Xóa toàn bộ dữ liệu nhân viên"
           >
-            🗑 <span>Xóa Tất Cả</span>
+            <Trash2 size={14} /> <span>Xóa Tất Cả</span>
           </button>
         </div>
       </div>
@@ -435,7 +428,7 @@ export default function ImportEmployees() {
       {showBulkEdit && (
         <div className={s.formOverlay} onClick={() => setShowBulkEdit(false)}>
           <div className={s.confirmModal} style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-            <h3 className={s.confirmTitle}>✏️ Cập nhật {selectedIds.size} nhân viên</h3>
+            <h3 className={s.confirmTitle}><Edit3 size={18} /> Cập nhật {selectedIds.size} nhân viên</h3>
             <p style={{ fontSize: 12, color: 'var(--gray-500)', marginBottom: 16 }}>
               Chỉ điền vào trường muốn thay đổi — trường để trống sẽ không bị cập nhật.
             </p>
@@ -479,7 +472,7 @@ export default function ImportEmployees() {
       {clearAll && (
         <div className={s.formOverlay}>
           <div className={s.confirmModal}>
-            <div className={s.confirmIcon}>⚠️</div>
+            <div className={s.confirmIcon}><AlertTriangle size={26} /></div>
             <h3 className={s.confirmTitle}>Xóa toàn bộ nhân viên?</h3>
             <p className={s.confirmDesc}>
               Hành động này sẽ xóa <strong>tất cả {rows.length} nhân viên</strong> khỏi hệ thống.<br />
@@ -487,7 +480,7 @@ export default function ImportEmployees() {
             </p>
             <div className={s.confirmActions}>
               <button className={s.btnDanger} onClick={doClearAll} disabled={saving}>
-                {saving ? 'Đang xóa…' : `🗑️ Xóa ${rows.length} nhân viên`}
+                {saving ? 'Đang xóa…' : <><Trash2 size={16} /> Xóa {rows.length} nhân viên</>}
               </button>
               <button className={s.btnSecondary} onClick={() => setClearAll(false)} disabled={saving}>Hủy</button>
             </div>
@@ -500,7 +493,7 @@ export default function ImportEmployees() {
         <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
           <div className={s.formModal} style={{ maxWidth: 680 }}>
             <div className={s.formHeader}>
-              <h2 className={s.formTitle}>{editId ? '✏️ Sửa nhân viên' : '➕ Thêm nhân viên'}</h2>
+              <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa nhân viên' : 'Thêm nhân viên'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className={s.form}>
@@ -575,7 +568,7 @@ export default function ImportEmployees() {
                 <input className={s.input} value={form.phepNam} onChange={e => setForm(f => ({ ...f, phepNam: e.target.value }))} placeholder="0" />
               </div>
               <div className={s.formActions}>
-                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? '💾 Lưu' : '✅ Thêm'}</button>
+                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? <><Save size={16} /> Lưu</> : <><CheckCircle2 size={16} /> Thêm</>}</button>
                 <button type="button" className={s.btnSecondary} onClick={closeForm}>Hủy</button>
               </div>
             </form>
@@ -587,11 +580,11 @@ export default function ImportEmployees() {
       {deleteId && (
         <div className={s.formOverlay}>
           <div className={s.confirmModal}>
-            <div className={s.confirmIcon}>🗑️</div>
+            <div className={s.confirmIcon}><Trash2 size={26} /></div>
             <h3 className={s.confirmTitle}>Xác nhận xóa</h3>
             <p className={s.confirmDesc}>Xóa nhân viên <strong>{rows.find(r => r.id === deleteId)?.name}</strong>?</p>
             <div className={s.confirmActions}>
-              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? 'Đang xóa…' : '🗑️ Xóa'}</button>
+              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? 'Đang xóa…' : <><Trash2 size={16} /> Xóa</>}</button>
               <button className={s.btnSecondary} onClick={() => setDeleteId(null)}>Hủy</button>
             </div>
           </div>
@@ -602,15 +595,15 @@ export default function ImportEmployees() {
       {relinkResult && (
         <div className={s.formOverlay} onClick={() => setRelinkResult(null)}>
           <div className={s.confirmModal} style={{ maxWidth: 400 }} onClick={e => e.stopPropagation()}>
-            <div className={s.confirmIcon}>{relinkResult.linked > 0 ? '🔗' : 'ℹ️'}</div>
+            <div className={s.confirmIcon}>{relinkResult.linked > 0 ? <Link2 size={26} /> : <Info size={26} />}</div>
             <h3 className={s.confirmTitle}>Kết quả Liên kết PB</h3>
             <div style={{ textAlign: 'left', fontSize: 13.5, lineHeight: 1.9, marginBottom: 20 }}>
-              <p>🔍 Đã kiểm tra: <strong>{relinkResult.totalChecked}</strong> nhân viên chưa có PB</p>
-              <p>✅ Liên kết thành công: <strong>{relinkResult.linked}</strong></p>
+              <p><Search size={14} /> Đã kiểm tra: <strong>{relinkResult.totalChecked}</strong> nhân viên chưa có PB</p>
+              <p><CheckCircle2 size={14} /> Liên kết thành công: <strong>{relinkResult.linked}</strong></p>
               {relinkResult.notFound.length > 0 && (
                 <div style={{ marginTop: 8 }}>
                   <p style={{ color: 'var(--gray-500)', fontWeight: 600 }}>
-                    ⚠ Mã PB chưa có trong hệ thống ({relinkResult.notFound.length}):
+                    <AlertTriangle size={14} /> Mã PB chưa có trong hệ thống ({relinkResult.notFound.length}):
                   </p>
                   <p style={{ fontSize: 12, color: 'var(--gray-400)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                     {relinkResult.notFound.join(', ')}
@@ -633,17 +626,17 @@ export default function ImportEmployees() {
         <div className={s.formOverlay} onClick={() => setImportResult(null)}>
           <div className={s.confirmModal} style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
             <div className={s.confirmIcon}>
-              {importResult.errors.length > 0 ? '⚠️' : importResult.unmappedDept?.length > 0 ? '🔔' : '✅'}
+              {importResult.errors.length > 0 ? <AlertTriangle size={26} /> : importResult.unmappedDept?.length > 0 ? <Bell size={26} /> : <CheckCircle2 size={26} />}
             </div>
             <h3 className={s.confirmTitle}>Kết quả Import</h3>
             <div style={{ textAlign: 'left', fontSize: 13.5, lineHeight: 1.8, marginBottom: 12 }}>
-              <p>✅ Đã thêm: <strong>{importResult.inserted}</strong> nhân viên</p>
-              <p>⏭ Bỏ qua (trùng mã): <strong>{importResult.skipped}</strong>
+              <p><CheckCircle2 size={14} /> Đã thêm: <strong>{importResult.inserted}</strong> nhân viên</p>
+              <p>Bỏ qua (trùng mã): <strong>{importResult.skipped}</strong>
                 {importResult.skippedCodes?.length > 0 && <span style={{ fontSize: 12, color: 'var(--gray-500)', marginLeft: 6 }}>({importResult.skippedCodes.join(', ')})</span>}
               </p>
               {importResult.errors.length > 0 && (
                 <div style={{ marginTop: 8 }}>
-                  <p style={{ color: 'var(--danger)', fontWeight: 600 }}>❌ Lỗi:</p>
+                  <p style={{ color: 'var(--danger)', fontWeight: 600 }}><XCircle size={14} /> Lỗi:</p>
                   <ul style={{ paddingLeft: 16, color: 'var(--danger)', fontSize: 12 }}>
                     {importResult.errors.map((e, i) => <li key={i}>{e}</li>)}
                   </ul>
@@ -659,7 +652,7 @@ export default function ImportEmployees() {
                   borderRadius: 8, padding: '10px 14px', marginBottom: 10,
                 }}>
                   <p style={{ fontWeight: 600, color: '#c2410c', fontSize: 13, marginBottom: 4 }}>
-                    ⚠️ {importResult.unmappedDept.length} nhân viên chưa xác định được Phòng Ban
+                    <AlertTriangle size={14} /> {importResult.unmappedDept.length} nhân viên chưa xác định được Phòng Ban
                   </p>
                   <p style={{ fontSize: 12, color: '#9a3412' }}>
                     Mã phòng ban trong file không khớp với danh sách Phòng Ban trong hệ thống.
@@ -743,7 +736,7 @@ export default function ImportEmployees() {
                       onChange={e => setCol(p => ({ ...p, departmentName: e.target.value }))}
                     >
                       <option value="">Tất cả</option>
-                      <option value="__EMPTY__">⚠️ Chưa có PB</option>
+                      <option value="__EMPTY__">Chưa có PB</option>
                       {depts.map(d => (
                         <option key={d.id} value={d.name}>{d.code} – {d.name}</option>
                       ))}

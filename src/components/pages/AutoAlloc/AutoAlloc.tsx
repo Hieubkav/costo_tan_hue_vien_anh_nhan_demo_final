@@ -1,8 +1,22 @@
 'use client';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useApp } from '@/context/AppContext';
 import s from '@/styles/table.module.css';
 import styles from './AutoAlloc.module.css';
+import {
+  AlertTriangle,
+  BarChart3,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  Clock3,
+  Download,
+  LineChart,
+  Play,
+  Trash2,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react';
 
 /* ── Shared grid search bar ── */
 function GridSearchBar({
@@ -33,7 +47,7 @@ function GridSearchBar({
   );
   return (
     <div className={styles.gridSearchBar}>
-      <span className={styles.gridSearchLabel}>🔍</span>
+      <span className={styles.gridSearchLabel}><ClipboardList size={14} /></span>
       <SearchInput value={code} onChange={onCode} placeholder="Mã NV…" width={90} />
       <SearchInput value={name} onChange={onName} placeholder="Tên…" width={140} />
       <SearchInput value={dept} onChange={onDept} placeholder="Phòng ban…" width={120} />
@@ -52,17 +66,17 @@ function GridSearchBar({
 
 
 
-const IconPlay = () => <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M8 5v14l11-7z" /></svg>;
-const IconCheck = () => <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>;
-const IconDl = () => <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg>;
+const IconPlay = () => <Play size={14} fill="currentColor" />;
+const IconCheck = () => <CheckCircle2 size={13} />;
+const IconDl = () => <Download size={14} />;
 
 const STEPS = [
-  { num: 1, apiNum: 2, key: 'step2Done', label: 'Xem dữ liệu', icon: '📋', editable: false, viewOnly: false },
-  { num: 2, apiNum: 1, key: 'step1Done', label: 'Phân bổ ngày công', icon: '📊', editable: false, viewOnly: false },
-  { num: 3, apiNum: 4, key: 'step4Done', label: 'Chia ca', icon: '🗓️', editable: false, viewOnly: false },
-  { num: 4, apiNum: 5, key: 'step5Done', label: 'OT & Đi trễ', icon: '⏱️', editable: false, viewOnly: false },
-  { num: 5, apiNum: 6, key: 'step6Done', label: 'Giờ vào/ra', icon: '🕐', editable: false, viewOnly: false },
-  { num: 6, apiNum: 7, key: 'step6Done', label: 'Kết quả', icon: '📈', editable: false, viewOnly: true },
+  { num: 1, apiNum: 2, key: 'step2Done', label: 'Xem dữ liệu', icon: ClipboardList, editable: false, viewOnly: false },
+  { num: 2, apiNum: 1, key: 'step1Done', label: 'Phân bổ ngày công', icon: BarChart3, editable: false, viewOnly: false },
+  { num: 3, apiNum: 4, key: 'step4Done', label: 'Chia ca', icon: CalendarDays, editable: false, viewOnly: false },
+  { num: 4, apiNum: 5, key: 'step5Done', label: 'OT & Đi trễ', icon: Clock3, editable: false, viewOnly: false },
+  { num: 5, apiNum: 6, key: 'step6Done', label: 'Giờ vào/ra', icon: Clock3, editable: false, viewOnly: false },
+  { num: 6, apiNum: 7, key: 'step6Done', label: 'Kết quả', icon: LineChart, editable: false, viewOnly: true },
 ];
 
 const DAY_TYPE_COLOR: Record<number, string> = {
@@ -98,7 +112,7 @@ export default function AutoAlloc() {
   const [elapsed, setElapsed] = useState(0);
   const [pageSizes, setPageSizes] = useState<Record<number, number>>({}); // size riêng cho từng bước
   const [completionInfo, setCompletionInfo] = useState<{
-    stepNum: number | 'all'; stepLabel: string; stepIcon: string; elapsedSec: number;
+    stepNum: number | 'all'; stepLabel: string; stepIcon: LucideIcon; elapsedSec: number;
     onConfirm: () => void;
   } | null>(null);
 
@@ -188,7 +202,7 @@ export default function AutoAlloc() {
       const elapsedSec = Math.round((Date.now() - t0) / 1000);
       clearInterval(timer); setRunning(null); setElapsed(0);
       setCompletionInfo({
-        stepNum: 'all', stepLabel: 'Toàn bộ quy trình', stepIcon: '🏆', elapsedSec,
+        stepNum: 'all', stepLabel: 'Toàn bộ quy trình', stepIcon: Trophy, elapsedSec,
         onConfirm: async () => {
           setCompletionInfo(null);
           setStepData({}); setStepCache({}); setPageNum({});
@@ -217,7 +231,7 @@ export default function AutoAlloc() {
               <div className={styles.stepCircle}>
                 {done ? <IconCheck /> : busy ? <span className={styles.spinnerSm} /> : step.num}
               </div>
-              <span className={styles.stepLabel}>{step.icon} {step.label}</span>
+              <span className={styles.stepLabel}><step.icon size={15} /> {step.label}</span>
               {step.editable && <span className={styles.editTag}>Manual</span>}
             </button>
           );
@@ -240,14 +254,14 @@ export default function AutoAlloc() {
           </button>
           <div className={styles.dividerV} />
           <button className={styles.btnClear} onClick={clearAll} disabled={isRunning || clearing} id="btn-clear-all">
-            {clearing ? <><span className={styles.spinnerSm} /> Đang xóa...</> : <>🗑️ Xóa dữ liệu</>}
+            {clearing ? <><span className={styles.spinnerSm} /> Đang xóa...</> : <><Trash2 size={14} /> Xóa dữ liệu</>}
           </button>
         </div>
       </div>
 
       <div className={styles.panel}>
         <div className={styles.panelHeader}>
-          <span className={styles.panelTitle}>{curStep?.icon} Bước {activeStep}: {curStep?.label}</span>
+          <span className={styles.panelTitle}>{curStep && <curStep.icon size={16} />} Bước {activeStep}: {curStep?.label}</span>
           {status.step6Done && (
             <a href={`/api/distribution/export?month=${activeMonthId}`} className={styles.btnExport} id="btn-export" style={{ padding: '4px 10px', fontSize: '0.74rem', gap: 5 }}>
               <IconDl /> Tải Excel kết quả
@@ -293,26 +307,24 @@ export default function AutoAlloc() {
 }
 
 /* === Completion Modal === */
-function CompletionModal({ stepNum, stepLabel, stepIcon, elapsedSec, onConfirm }: {
-  stepNum: number | 'all'; stepLabel: string; stepIcon: string; elapsedSec: number; onConfirm: () => void;
+function CompletionModal({ stepNum, stepLabel, stepIcon: StepIcon, elapsedSec, onConfirm }: {
+  stepNum: number | 'all'; stepLabel: string; stepIcon: LucideIcon; elapsedSec: number; onConfirm: () => void;
 }) {
   const isAll = stepNum === 'all';
   return (
     <div className={styles.modalOverlay}>
       <div className={styles.modalCard}>
         <div className={styles.modalIcon}>
-          <svg className={styles.modalIconSvg} viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-          </svg>
+          <CheckCircle2 className={styles.modalIconSvg} size={32} />
         </div>
         <h2 className={styles.modalTitle}>{isAll ? 'Hoàn thành toàn bộ!' : 'Bước hoàn thành!'}</h2>
         <div style={{ marginBottom: 12 }}>
-          <span className={styles.modalStep}>{stepIcon}&nbsp;{isAll ? 'Chạy Toàn Bộ' : `Bước ${stepNum}: ${stepLabel}`}</span>
+          <span className={styles.modalStep}><StepIcon size={16} /> {isAll ? 'Chạy Toàn Bộ' : `Bước ${stepNum}: ${stepLabel}`}</span>
         </div>
         <p className={styles.modalDesc}>{isAll ? 'Tất cả các bước đã được thực hiện thành công.' : 'Dữ liệu đã được phân bổ và sẵn sàng để xem.'}</p>
-        <p className={styles.modalTime}>⏱ Thời gian thực thi: <strong>{elapsedSec}s</strong></p>
+        <p className={styles.modalTime}><Clock3 size={14} /> Thời gian thực thi: <strong>{elapsedSec}s</strong></p>
         <button className={styles.modalBtnOk} onClick={onConfirm} autoFocus id="btn-completion-ok">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>
+          <CheckCircle2 size={16} />
           OK
         </button>
       </div>
@@ -777,13 +789,17 @@ function ValidatePanel({ monthId, onlyIds, title, subtitle, btnId }: { monthId: 
   const dotClass: Record<CheckStatus, string> = { ok: styles.dotOk, warning: styles.dotWarn, error: styles.dotError };
   const countClass: Record<CheckStatus, string> = { ok: styles.countOk, warning: styles.countWarn, error: styles.countError };
   const summaryClass: Record<CheckStatus, string> = { ok: styles.summaryOk, warning: styles.summaryWarn, error: styles.summaryError };
-  const summaryLabel: Record<CheckStatus, string> = { ok: '✅ Tất cả điều kiện đạt', warning: '⚠️ Có cảnh báo cần xem xét', error: '❌ Có điều kiện chưa thỏa mãn' };
+  const summaryLabel: Record<CheckStatus, ReactNode> = {
+    ok: <><CheckCircle2 size={14} /> Tất cả điều kiện đạt</>,
+    warning: <><AlertTriangle size={14} /> Có cảnh báo cần xem xét</>,
+    error: <><AlertTriangle size={14} /> Có điều kiện chưa thỏa mãn</>,
+  };
 
   return (
     <div className={styles.validateWrap} style={{ borderTop: '2px solid #e2e8f0', marginTop: 4 }}>
       <div className={styles.validateHeader}>
         <div>
-          <div className={styles.validateTitle}>{title ?? '🔍 Kiểm tra điều kiện phân bổ'}</div>
+          <div className={styles.validateTitle}>{title ?? 'Kiểm tra điều kiện phân bổ'}</div>
           <div style={{ fontSize: '0.75rem', color: 'var(--gray-400)', marginTop: 2 }}>{subtitle ?? 'Xác minh các quy tắc nghiệp vụ'}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -793,10 +809,10 @@ function ValidatePanel({ monthId, onlyIds, title, subtitle, btnId }: { monthId: 
               <span style={{ color: 'var(--gray-500)', fontSize: '0.75rem' }}>{result.totalEmps} NV · {result.totalViolations} vi phạm</span>
             </div>
           )}
-          <button className={styles.btnValidate} onClick={run} disabled={loading} id={btnId}>{loading ? 'Đang kiểm tra...' : '🔍 Kiểm tra'}</button>
+          <button className={styles.btnValidate} onClick={run} disabled={loading} id={btnId}>{loading ? 'Đang kiểm tra...' : <><CheckCircle2 size={14} /> Kiểm tra</>}</button>
         </div>
       </div>
-      {error && <div style={{ background: '#fef2f2', padding: 10, color: '#b91c1c' }}>⚠️ Lỗi: {error}</div>}
+      {error && <div style={{ background: '#fef2f2', padding: 10, color: '#b91c1c', display: 'flex', alignItems: 'center', gap: 6 }}><AlertTriangle size={14} /> Lỗi: {error}</div>}
       {result && (
         <div className={styles.validateGrid}>
           {result.results.map(check => (

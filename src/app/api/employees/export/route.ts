@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   try {
     const monthId = req.nextUrl.searchParams.get('month') ?? DEFAULT_MONTH_ID;
     const conn = await getConn();
-    const rows = await conn.all(`
+    const rows = await conn.all<Record<string, unknown>>(`
       SELECT e.code AS employee_code,
              e.name AS employee_name,
              COALESCE(d1.code, d2.code, e.ma_pb) AS department_code,

@@ -1,6 +1,7 @@
 'use client';
 import styles from './AttendanceGrid.module.css';
 import { useApp } from '@/context/AppContext';
+import { Download } from 'lucide-react';
 
 const SYMBOL_COLORS: Record<string, string> = {
   X: '#10b981', 'X/2': '#34d399', LP: '#94a3b8', L: '#94a3b8',
@@ -30,7 +31,7 @@ export default function AttendanceGrid() {
           <h1 className={styles.title}>Bảng Chấm Công</h1>
           <p className={styles.subtitle}>Xem và kiểm tra chấm công theo từng nhân viên</p>
         </div>
-        <button className={styles.btnExport}>📥 Xuất Excel</button>
+        <button className={styles.btnExport}><Download size={16} /> Xuất Excel</button>
       </div>
 
       {/* Legend */}

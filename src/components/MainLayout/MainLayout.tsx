@@ -15,6 +15,7 @@ import PlaceholderPage from '@/components/pages/PlaceholderPage/PlaceholderPage'
 import ConfigMonth from '@/components/pages/ConfigMonth/ConfigMonth';
 import ImportEmployees from '@/components/pages/ImportEmployees/ImportEmployees';
 import AutoAlloc from '@/components/pages/AutoAlloc/AutoAlloc';
+import { Download, FileSpreadsheet } from 'lucide-react';
 
 function renderPage(page: string) {
   switch (page) {
@@ -28,10 +29,10 @@ function renderPage(page: string) {
     case 'attendance-grid':  return <AttendanceGrid />;
     case 'import-employees': return <ImportEmployees />;
     case 'export-config':
-      return <PlaceholderPage title="Xuất Cấu Hình" icon="📤" description="Xuất toàn bộ cấu hình tháng ra file để lưu trữ hoặc chia sẻ." />;
+      return <PlaceholderPage title="Xuất Cấu Hình" icon={Download} description="Xuất toàn bộ cấu hình tháng ra file để lưu trữ hoặc chia sẻ." />;
     case 'auto-alloc':      return <AutoAlloc />;
     case 'export-attendance':
-      return <PlaceholderPage title="Xuất Báo Cáo" icon="📑" description="Xuất bảng chấm công dạng Excel theo phòng ban hoặc toàn công ty." />;
+      return <PlaceholderPage title="Xuất Báo Cáo" icon={FileSpreadsheet} description="Xuất bảng chấm công dạng Excel theo phòng ban hoặc toàn công ty." />;
     default:
       return <Dashboard />;
   }

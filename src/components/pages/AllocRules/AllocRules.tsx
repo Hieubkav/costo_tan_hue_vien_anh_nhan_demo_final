@@ -3,6 +3,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh, IconToggle } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
+import { CheckCircle2, Edit3, Plus, Save, Trash2 } from 'lucide-react';
 
 /* ── Types ─────────────────────────────────── */
 interface AllocRule {
@@ -179,7 +180,7 @@ export default function AllocRules() {
         <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
           <div className={s.formModal}>
             <div className={s.formHeader}>
-              <h2 className={s.formTitle}>{editId ? '✏️ Sửa quy tắc' : '➕ Thêm quy tắc'}</h2>
+              <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa quy tắc' : 'Thêm quy tắc'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className={s.form}>
@@ -224,7 +225,7 @@ export default function AllocRules() {
 
               <div className={s.formActions}>
                 <button type="submit" className={s.btnPrimary} disabled={saving}>
-                  {saving ? 'Đang lưu…' : editId ? '💾 Lưu' : '✅ Thêm'}
+                  {saving ? 'Đang lưu…' : editId ? <><Save size={16} /> Lưu</> : <><CheckCircle2 size={16} /> Thêm</>}
                 </button>
                 <button type="button" className={s.btnSecondary} onClick={closeForm}>Hủy</button>
               </div>
@@ -237,11 +238,11 @@ export default function AllocRules() {
       {deleteId && (
         <div className={s.formOverlay}>
           <div className={s.confirmModal}>
-            <div className={s.confirmIcon}>🗑️</div>
+            <div className={s.confirmIcon}><Trash2 size={26} /></div>
             <h3 className={s.confirmTitle}>Xác nhận xóa</h3>
             <p className={s.confirmDesc}>Xóa quy tắc <strong>{rows.find(r => r.id === deleteId)?.name}</strong>?</p>
             <div className={s.confirmActions}>
-              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>🗑️ Xóa</button>
+              <button className={s.btnDanger} onClick={doDelete} disabled={saving}><Trash2 size={16} /> Xóa</button>
               <button className={s.btnSecondary} onClick={() => setDeleteId(null)}>Hủy</button>
             </div>
           </div>

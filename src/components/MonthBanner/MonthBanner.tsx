@@ -5,6 +5,7 @@
 'use client';
 import { useApp } from '@/context/AppContext';
 import styles from './MonthBanner.module.css';
+import { CalendarDays } from 'lucide-react';
 
 interface Props {
   /** Label ngắn của module, VD: "Phòng Ban", "Ca Làm Việc" */
@@ -18,7 +19,7 @@ export default function MonthBanner({ moduleName }: Props) {
 
   return (
     <div className={styles.banner}>
-      <span className={styles.icon}>📅</span>
+      <span className={styles.icon}><CalendarDays size={16} /></span>
       <span className={styles.text}>
         Đang cấu hình <strong>{moduleName}</strong> cho tháng{' '}
         <span className={styles.month}>{activeMonthLabel}</span>

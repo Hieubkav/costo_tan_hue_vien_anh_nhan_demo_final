@@ -4,6 +4,7 @@ import s from '@/styles/table.module.css';
 import ss from './Shifts.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
+import { BarChart3, Building2, CheckCircle2, Clock3, Edit3, Plus, Save, Trash2 } from 'lucide-react';
 
 
 /* ── Types ────────────────────────────────────── */
@@ -266,7 +267,7 @@ export default function Shifts() {
         <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
           <div className={`${s.formModal} ${ss.formWide}`}>
             <div className={s.formHeader}>
-              <h2 className={s.formTitle}>{editId ? '✏️ Sửa ca làm việc' : '➕ Thêm ca làm việc'}</h2>
+              <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa ca làm việc' : 'Thêm ca làm việc'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className={s.form}>
@@ -284,7 +285,7 @@ export default function Shifts() {
                     value={form.departmentId}
                     onChange={e => setField('departmentId', e.target.value)}
                   >
-                    <option value="">🏢 Ca chung toàn công ty (không gắn phòng ban)</option>
+                    <option value="">Ca chung toàn công ty (không gắn phòng ban)</option>
                     {depts.map(d => (
                       <option key={d.id} value={d.id}>{d.code} – {d.name}</option>
                     ))}
@@ -309,7 +310,7 @@ export default function Shifts() {
                 </div>
               </div>
 
-              <div className={ss.sectionDivider}>⏱ Cấu hình giờ làm việc</div>
+              <div className={ss.sectionDivider}><Clock3 size={14} /> Cấu hình giờ làm việc</div>
 
               {/* Row 3: Giờ làm */}
               <div className={ss.row4col}>
@@ -335,7 +336,7 @@ export default function Shifts() {
                 </div>
               </div>
 
-              <div className={ss.sectionDivider}>📊 Quy tắc tính tăng ca & trễ</div>
+              <div className={ss.sectionDivider}><BarChart3 size={14} /> Quy tắc tính tăng ca & trễ</div>
 
               {/* Row 4: Trễ + Tăng ca */}
               <div className={ss.row3col}>
@@ -370,7 +371,7 @@ export default function Shifts() {
               </div>
 
               <div className={s.formActions}>
-                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? '💾 Lưu thay đổi' : '✅ Thêm ca'}</button>
+                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? <><Save size={16} /> Lưu thay đổi</> : <><CheckCircle2 size={16} /> Thêm ca</>}</button>
                 <button type="button" className={s.btnSecondary} onClick={closeForm}>Hủy</button>
               </div>
             </form>
@@ -382,11 +383,11 @@ export default function Shifts() {
       {deleteId && (
         <div className={s.formOverlay}>
           <div className={s.confirmModal}>
-            <div className={s.confirmIcon}>🗑️</div>
+            <div className={s.confirmIcon}><Trash2 size={26} /></div>
             <h3 className={s.confirmTitle}>Xác nhận xóa</h3>
             <p className={s.confirmDesc}>Xóa ca <strong>{rows.find(r => r.id === deleteId)?.name}</strong>?<br />Hành động này không thể hoàn tác.</p>
             <div className={s.confirmActions}>
-              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? '…' : '🗑️ Xóa'}</button>
+              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? '…' : <><Trash2 size={16} /> Xóa</>}</button>
               <button className={s.btnSecondary} onClick={() => setDeleteId(null)}>Hủy</button>
             </div>
           </div>
@@ -475,7 +476,7 @@ export default function Shifts() {
                             {dept.code} – {dept.name}
                           </span>
                         : <span className={s.codeBadge} style={{ background: '#f0fdf4', color: '#15803d', fontWeight: 600 }}>
-                            🏢 Ca chung
+                            <Building2 size={13} /> Ca chung
                           </span>
                       }
                     </td>

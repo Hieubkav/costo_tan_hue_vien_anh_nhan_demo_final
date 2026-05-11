@@ -357,7 +357,7 @@ export function distributeOT(
   totalHours: number,
   params: AllocParams,
 ): number[] {
-  const result = arrangement.map(v => (v !== 0 ? -1 : 0));
+  const result: number[] = arrangement.map(v => (v !== 0 ? -1 : 0));
   let remaining = totalHours;
   let idx = params.otStartFromDay - 1;
   while (remaining > 0 && idx < result.length) {
@@ -377,7 +377,7 @@ export function distributeLate(
   totalMinutes: number,
   params: AllocParams,
 ): number[] {
-  const result = arrangement.map(v => (v !== 0 ? -1 : 0));
+  const result: number[] = arrangement.map(v => (v !== 0 ? -1 : 0));
   let remaining = totalMinutes;
   let idx = params.lateStartFromDay - 1;
   while (remaining > 0 && idx < result.length) {

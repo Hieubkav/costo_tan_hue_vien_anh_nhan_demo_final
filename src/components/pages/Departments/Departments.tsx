@@ -3,23 +3,12 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh, IconToggle } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
+import { AlertTriangle, CheckCircle2, Download, Edit3, Plus, Save, Trash2, Upload, XCircle } from 'lucide-react';
 
 
 /* ── Extra icons ─────────────────────────────── */
-const IconDownload = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-    <polyline points="7 10 12 15 17 10"/>
-    <line x1="12" y1="15" x2="12" y2="3"/>
-  </svg>
-);
-const IconUpload = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-    <polyline points="17 8 12 3 7 8"/>
-    <line x1="12" y1="3" x2="12" y2="15"/>
-  </svg>
-);
+const IconDownload = () => <Download size={14} strokeWidth={2.2} />;
+const IconUpload = () => <Upload size={14} strokeWidth={2.2} />;
 
 interface Dept {
   id: string;
@@ -211,7 +200,7 @@ export default function Departments() {
     <div className={s.page}>
       <div className={s.actionBar}>
         <div className={s.actionBarLeft}>
-          {error && <span className={s.errorChip}>⚠ {error}</span>}
+          {error && <span className={s.errorChip}><AlertTriangle size={14} /> {error}</span>}
           {hasFilter && !error && <button className={s.btnClearAll} onClick={clearFilters}>✕ Xóa bộ lọc ({filtered.length}/{rows.length})</button>}
         </div>
         <div className={s.actionBarRight}>
@@ -237,7 +226,7 @@ export default function Departments() {
         <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
           <div className={s.formModal}>
             <div className={s.formHeader}>
-              <h2 className={s.formTitle}>{editId ? '✏️ Sửa phòng ban' : '➕ Thêm phòng ban'}</h2>
+              <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa phòng ban' : 'Thêm phòng ban'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className={s.form}>
@@ -269,7 +258,7 @@ export default function Departments() {
                 <textarea className={s.textarea} rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} />
               </div>
               <div className={s.formActions}>
-                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? '💾 Lưu' : '✅ Thêm'}</button>
+                <button type="submit" className={s.btnPrimary} disabled={saving}>{saving ? 'Đang lưu…' : editId ? <><Save size={16} /> Lưu</> : <><CheckCircle2 size={16} /> Thêm</>}</button>
                 <button type="button" className={s.btnSecondary} onClick={closeForm}>Hủy</button>
               </div>
             </form>
@@ -280,11 +269,11 @@ export default function Departments() {
       {deleteId && (
         <div className={s.formOverlay}>
           <div className={s.confirmModal}>
-            <div className={s.confirmIcon}>🗑️</div>
+            <div className={s.confirmIcon}><Trash2 size={26} /></div>
             <h3 className={s.confirmTitle}>Xác nhận xóa</h3>
             <p className={s.confirmDesc}>Xóa phòng ban <strong>{rows.find(r => r.id === deleteId)?.name}</strong>?<br />Hành động này không thể hoàn tác.</p>
             <div className={s.confirmActions}>
-              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? 'Đang xóa…' : '🗑️ Xóa'}</button>
+              <button className={s.btnDanger} onClick={doDelete} disabled={saving}>{saving ? 'Đang xóa…' : <><Trash2 size={16} /> Xóa</>}</button>
               <button className={s.btnSecondary} onClick={() => setDeleteId(null)}>Hủy</button>
             </div>
           </div>
@@ -295,11 +284,11 @@ export default function Departments() {
       {importResult && (
         <div className={s.formOverlay} onClick={() => setImportResult(null)}>
           <div className={s.confirmModal} style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-            <div className={s.confirmIcon}>{importResult.errors.length === 0 ? '✅' : '⚠️'}</div>
+            <div className={s.confirmIcon}>{importResult.errors.length === 0 ? <CheckCircle2 size={26} /> : <AlertTriangle size={26} />}</div>
             <h3 className={s.confirmTitle}>Kết quả Import</h3>
             <div style={{ textAlign: 'left', fontSize: 13.5, lineHeight: 1.8, marginBottom: 20 }}>
-              <p>✅ Đã thêm: <strong>{importResult.inserted}</strong> phòng ban</p>
-              <p>⏭ Bỏ qua: <strong>{importResult.skipped}</strong>
+              <p><CheckCircle2 size={14} /> Đã thêm: <strong>{importResult.inserted}</strong> phòng ban</p>
+              <p>Bỏ qua: <strong>{importResult.skipped}</strong>
                 {importResult.skippedCodes?.length > 0 &&
                   <span style={{ fontSize: 12, color: 'var(--gray-500)', marginLeft: 6 }}>
                     ({importResult.skippedCodes.join(', ')})
@@ -308,7 +297,7 @@ export default function Departments() {
               </p>
               {importResult.errors.length > 0 && (
                 <div style={{ marginTop: 10 }}>
-                  <p style={{ color: 'var(--danger)', fontWeight: 600 }}>❌ Lỗi ({importResult.errors.length}):</p>
+                  <p style={{ color: 'var(--danger)', fontWeight: 600 }}><XCircle size={14} /> Lỗi ({importResult.errors.length}):</p>
                   <ul style={{ paddingLeft: 16, color: 'var(--danger)', fontSize: 12 }}>
                     {importResult.errors.map((e, i) => <li key={i}>{e}</li>)}
                   </ul>

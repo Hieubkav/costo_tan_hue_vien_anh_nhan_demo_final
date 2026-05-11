@@ -1,6 +1,7 @@
 'use client';
 import styles from './Dashboard.module.css';
 import { useApp } from '@/context/AppContext';
+import { AlertTriangle, Building2, Clock3, UsersRound, type LucideIcon } from 'lucide-react';
 
 export default function Dashboard() {
   const { departments, employees, shifts, currentMonth } = useApp();
@@ -9,18 +10,18 @@ export default function Dashboard() {
   const totalOT = employees.reduce((s, e) => s + e.overtimeHours, 0);
   const totalLate = employees.reduce((s, e) => s + e.lateMinutes, 0);
 
-  const stats = [
-    { icon: '👥', label: 'Nhân Viên', value: activeEmps, sub: 'đang hoạt động', color: 'blue' },
-    { icon: '🏢', label: 'Phòng Ban', value: activeDepts, sub: 'đã cấu hình', color: 'purple' },
-    { icon: '⏰', label: 'Tổng Tăng Ca', value: `${totalOT}h`, sub: 'trong tháng', color: 'green' },
-    { icon: '⚠️', label: 'Tổng Trễ', value: `${totalLate} phút`, sub: 'trong tháng', color: 'orange' },
+  const stats: { icon: LucideIcon; label: string; value: string | number; sub: string; color: string }[] = [
+    { icon: UsersRound, label: 'Nhân Viên', value: activeEmps, sub: 'đang hoạt động', color: 'blue' },
+    { icon: Building2, label: 'Phòng Ban', value: activeDepts, sub: 'đã cấu hình', color: 'purple' },
+    { icon: Clock3, label: 'Tổng Tăng Ca', value: `${totalOT}h`, sub: 'trong tháng', color: 'green' },
+    { icon: AlertTriangle, label: 'Tổng Trễ', value: `${totalLate} phút`, sub: 'trong tháng', color: 'orange' },
   ];
 
   return (
     <div className={styles.page}>
       <div className={styles.welcomeBanner}>
         <div>
-          <h1 className={styles.title}>Xin chào, Admin HR 👋</h1>
+          <h1 className={styles.title}>Xin chào, Admin HR</h1>
           <p className={styles.subtitle}>Tổng quan hệ thống chấm công tháng <strong>{currentMonth}</strong></p>
         </div>
         <div className={styles.bannerDecor} />
@@ -30,7 +31,7 @@ export default function Dashboard() {
       <div className={styles.statsGrid}>
         {stats.map((s) => (
           <div key={s.label} className={`${styles.statCard} ${styles[s.color]}`}>
-            <div className={styles.statIcon}>{s.icon}</div>
+            <div className={styles.statIcon}><s.icon size={24} /></div>
             <div className={styles.statBody}>
               <div className={styles.statValue}>{s.value}</div>
               <div className={styles.statLabel}>{s.label}</div>

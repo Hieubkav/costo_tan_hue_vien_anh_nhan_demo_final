@@ -15,6 +15,14 @@ export { DEFAULT_MONTH_ID } from './constants';
 
 const DB_PATH = path.join(process.cwd(), 'data', 'costco.duckdb');
 
+export type DuckConn = Omit<Connection, 'all'> & {
+  all<T = unknown>(sql: string, ...params: unknown[]): Promise<T[]>;
+};
+
+async function connect(db: Database): Promise<DuckConn> {
+  return db.connect() as unknown as DuckConn;
+}
+
 // Singleton instance (shared across hot-reload in dev via globalThis)
 declare global {
   // eslint-disable-next-line no-var
@@ -29,14 +37,14 @@ async function getDb(): Promise<Database> {
   return globalThis.__duckdb;
 }
 
-export async function getConn(): Promise<Connection> {
+export async function getConn(): Promise<DuckConn> {
   const db = await getDb();
-  return db.connect();
+  return connect(db);
 }
 
 /* ─── Schema & seed ──────────────────────────────────────── */
 async function initSchema(db: Database): Promise<void> {
-  const conn = await db.connect();
+  const conn = await connect(db);
 
   /* months – Tháng phân bổ (bảng gốc, không có month_id) */
   await conn.run(`
@@ -395,7 +403,7 @@ async function initSchema(db: Database): Promise<void> {
 }
 
 /* ─── Seed dữ liệu mẫu nếu DB trống ────────────────────── */
-async function seedIfEmpty(conn: Connection): Promise<void> {
+async function seedIfEmpty(conn: DuckConn): Promise<void> {
   const rows = await conn.all<{ cnt: number }>(`SELECT COUNT(*) AS cnt FROM months`);
   if (rows[0].cnt > 0) return; // Đã có dữ liệu, bỏ qua
 
@@ -494,7 +502,7 @@ async function seedIfEmpty(conn: Connection): Promise<void> {
  * Migration tự động: thêm quy tắc "Vị trí phép năm ưu tiên" (pn_preferred_position) vào
  * mọi tháng hiện có nếu chưa tồn tại. Chạy mỗi lần app khởi động — idempotent.
  */
-async function migrateAllocRules(conn: Connection): Promise<void> {
+async function migrateAllocRules(conn: DuckConn): Promise<void> {
   try {
     const now = new Date().toISOString().slice(0, 10);
     const months = await conn.all<{ id: string }>(`SELECT id FROM months`);
