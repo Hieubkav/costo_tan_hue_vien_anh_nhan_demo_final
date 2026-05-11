@@ -9,13 +9,18 @@ export default defineSchema({
   /** Phòng ban */
   departments: defineTable({
     name: v.string(),
+    code: v.optional(v.string()),
     parentId: v.optional(v.id("departments")),
+    sourceMonthKey: v.optional(v.string()),
+    sourceId: v.optional(v.string()),
     legacyId: v.optional(v.number()),
     isActive: v.boolean(),
     sortOrder: v.optional(v.number()),
   })
     .index("by_isActive", ["isActive"])
-    .index("by_legacyId", ["legacyId"]),
+    .index("by_legacyId", ["legacyId"])
+    .index("by_source", ["sourceMonthKey", "sourceId"])
+    .index("by_sourceCode", ["sourceMonthKey", "code"]),
 
 
   /** Finalization results — các phương án/kết quả chốt có thể lưu nhiều lần */
@@ -36,6 +41,8 @@ export default defineSchema({
     name: v.string(),
     departmentId: v.optional(v.id("departments")),
     departmentLegacyId: v.optional(v.number()),
+    sourceMonthKey: v.optional(v.string()),
+    sourceId: v.optional(v.string()),
     checkInTime: v.string(), // "HH:mm"
     checkInTimeFrom: v.string(), // "HH:mm"
     checkOutTime: v.string(), // "HH:mm"
@@ -51,23 +58,35 @@ export default defineSchema({
     legacyId: v.optional(v.number()),
   })
     .index("by_departmentId", ["departmentId"])
-    .index("by_legacyId", ["legacyId"]),
+    .index("by_legacyId", ["legacyId"])
+    .index("by_source", ["sourceMonthKey", "sourceId"])
+    .index("by_sourceMonth", ["sourceMonthKey"]),
 
   /** Loại nghỉ / Attendance tokens */
   leaveTypes: defineTable({
     code: v.string(), // X, PN, Ô, TS, ...
     name: v.string(),
+    sourceMonthKey: v.optional(v.string()),
+    sourceId: v.optional(v.string()),
     isPaid: v.boolean(),
     affectsWorkday: v.boolean(), // true = ngày này không tính ngày công
     sortOrder: v.optional(v.number()),
-  }).index("by_code", ["code"]),
+  })
+    .index("by_code", ["code"])
+    .index("by_source", ["sourceMonthKey", "sourceId"])
+    .index("by_sourceMonth", ["sourceMonthKey"]),
 
   /** Nhóm đặc thù */
   specialGroups: defineTable({
     code: v.string(), // 18_DUOI_18, 19A_CO_THAI, 19_NUOI_CON_NHO
     name: v.string(),
+    sourceMonthKey: v.optional(v.string()),
+    sourceId: v.optional(v.string()),
     maxHoursPerDay: v.number(), // mặc định 7
-  }).index("by_code", ["code"]),
+  })
+    .index("by_code", ["code"])
+    .index("by_source", ["sourceMonthKey", "sourceId"])
+    .index("by_sourceMonth", ["sourceMonthKey"]),
 
   // ═══════════════════════════════════════════════
   // MONTH LAYER
@@ -96,6 +115,8 @@ export default defineSchema({
     code: v.string(),
     name: v.string(),
     departmentId: v.optional(v.id("departments")),
+    sourceSystem: v.optional(v.string()),
+    sourceIds: v.optional(v.array(v.string())),
     isActive: v.boolean(),
     legacyId: v.optional(v.number()),
   })
@@ -103,13 +124,16 @@ export default defineSchema({
     .index("by_isActive", ["isActive"])
     .index("by_departmentId", ["departmentId"])
     .index("by_departmentActive", ["departmentId", "isActive"])
-    .index("by_legacyId", ["legacyId"]),
+    .index("by_legacyId", ["legacyId"])
+    .index("by_sourceSystem", ["sourceSystem"]),
 
   /** Employee monthly snapshot — ảnh chụp nhân sự tháng */
   employeeMonthSnapshots: defineTable({
     monthId: v.id("months"),
     employeeId: v.id("employees"),
     departmentId: v.id("departments"),
+    sourceMonthKey: v.optional(v.string()),
+    sourceEmployeeId: v.optional(v.string()),
     workScheduleId: v.optional(v.id("workSchedules")),
     // Dữ liệu import
     workdays: v.optional(v.number()),
@@ -129,6 +153,7 @@ export default defineSchema({
     .index("by_monthId", ["monthId"])
     .index("by_monthActive", ["monthId", "isActive"])
     .index("by_monthEmployee", ["monthId", "employeeId"])
+    .index("by_sourceMonthEmployee", ["sourceMonthKey", "sourceEmployeeId"])
     .index("by_departmentMonth", ["departmentId", "monthId"])
     .index("by_departmentMonthActive", ["departmentId", "monthId", "isActive"]),
 

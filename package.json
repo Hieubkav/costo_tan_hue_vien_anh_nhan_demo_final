@@ -6,6 +6,7 @@
     "dev": "next dev --webpack",
     "convex:dev": "convex dev",
     "convex:dashboard": "convex dashboard",
+    "convex:migrate-duckdb": "node scripts/migrate-duckdb-to-convex-local.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

@@ -10,6 +10,7 @@
 
 import type * as attendance from "../attendance.js";
 import type * as departments from "../departments.js";
+import type * as duckdbMigration from "../duckdbMigration.js";
 import type * as employees from "../employees.js";
 import type * as imports from "../imports.js";
 import type * as months from "../months.js";
@@ -26,6 +27,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   attendance: typeof attendance;
   departments: typeof departments;
+  duckdbMigration: typeof duckdbMigration;
   employees: typeof employees;
   imports: typeof imports;
   months: typeof months;
