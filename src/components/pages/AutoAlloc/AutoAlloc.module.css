@@ -143,17 +143,17 @@
 }
 .dataTable, .gridTable { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 0.76rem; }
 .dataTable th, .gridTable th {
-  background: var(--gray-50); color: var(--gray-600); font-weight: 600;
-  padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--gray-200);
+  background: white; color: var(--gray-500); font-weight: 500;
+  height: 48px; padding: 12px 14px; text-align: center; border-bottom: 1px solid var(--gray-200);
   white-space: nowrap; position: sticky; top: 0; z-index: 1;
   border-right: 1px solid var(--gray-200);
 }
 .dataTable td, .gridTable td {
-  padding: 7px 10px; border-bottom: 1px solid var(--gray-100);
+  padding: 10px 14px; border-bottom: 1px solid var(--gray-200);
   color: var(--gray-800); text-align: center;
   border-right: 1px solid var(--gray-100);
 }
-.dataTable tr:hover td, .gridTable tr:hover td { background: #f0f9ff; }
+.dataTable tr:hover td, .gridTable tr:hover td { background: var(--gray-50); }
 .mono { font-family: monospace; color: var(--primary) !important; font-weight: 600; }
 .num { font-variant-numeric: tabular-nums; }
 .empName { text-align: left !important; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

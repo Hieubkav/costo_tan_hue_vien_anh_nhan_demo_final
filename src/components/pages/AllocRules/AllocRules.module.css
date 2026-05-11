@@ -11,9 +11,9 @@
 .groupCard {
   background: #fff;
   border: 1px solid var(--gray-200);
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  box-shadow: var(--shadow-sm);
   transition: box-shadow .15s;
 }
 .groupCard:hover {
@@ -26,13 +26,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: var(--gray-50);
-  border-left: 4px solid #6b7280;
+  background: white;
+  border-bottom: 1px solid var(--gray-200);
   cursor: pointer;
   user-select: none;
   transition: background .12s;
 }
-.groupHeader:hover { background: #f0f4ff; }
+.groupHeader:hover { background: var(--gray-50); }
 
 .groupHeaderLeft {
   display: flex;
@@ -109,29 +109,30 @@
 }
 
 .ruleTable thead tr {
-  background: var(--gray-50);
+  background: white;
   border-bottom: 1px solid var(--gray-200);
 }
 
 .ruleTable thead th {
-  padding: 8px 12px;
+  height: 48px;
+  padding: 12px 16px;
   text-align: left;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .5px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--gray-500);
   white-space: nowrap;
 }
 
 .ruleTable tbody tr {
-  border-bottom: 1px solid var(--gray-100);
+  border-bottom: 1px solid var(--gray-200);
   transition: background .1s;
 }
 .ruleTable tbody tr:last-child { border-bottom: none; }
-.ruleTable tbody tr:hover { background: #f8faff; }
+.ruleTable tbody tr:hover { background: var(--gray-50); }
 
-.ruleTable td { padding: 10px 12px; vertical-align: middle; }
+.ruleTable td { padding: 14px 16px; vertical-align: middle; }
 
 .tdStt {
   text-align: center;

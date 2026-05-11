@@ -29,7 +29,8 @@
   gap: 16px;
   flex-wrap: wrap;
   background: white;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
   padding: 10px 16px;
   margin-bottom: 20px;
   box-shadow: var(--shadow-sm);
@@ -52,7 +53,8 @@
 
 .deptSection {
   background: white;
-  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
   margin-bottom: 20px;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -99,11 +101,12 @@
 }
 
 .grid th {
-  padding: 8px 4px;
+  height: 48px;
+  padding: 12px 8px;
   text-align: center;
-  background: var(--gray-50);
+  background: white;
   color: var(--gray-500);
-  font-weight: 600;
+  font-weight: 500;
   border-bottom: 1px solid var(--gray-200);
   min-width: 32px;
 }
@@ -111,9 +114,9 @@
 .grid th.sundayHead { color: #ef4444; }
 
 .grid td {
-  padding: 6px 4px;
+  padding: 10px 8px;
   text-align: center;
-  border-bottom: 1px solid var(--gray-100);
+  border-bottom: 1px solid var(--gray-200);
   border-right: 1px solid var(--gray-50);
 }
 
@@ -131,7 +134,7 @@
   padding: 8px 12px !important;
 }
 
-.grid th.stickyCol { background: var(--gray-50); }
+.grid th.stickyCol { background: white; }
 
 .empCell {
   display: flex;

@@ -5,7 +5,7 @@
 
 /* ── Page wrapper ─────────────────────────────── */
 .page {
-  padding: 28px;
+  padding: 0;
   height: 100%;
   overflow-y: auto;     /* trang thường: cuộn toàn trang */
   box-sizing: border-box;
@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .actionBarLeft { display: flex; align-items: center; gap: 8px; }
 .actionBarRight {
@@ -25,7 +25,7 @@
   gap: 4px;
   background: white;
   border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   padding: 4px;
   box-shadow: var(--shadow-sm);
 }
@@ -40,8 +40,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
-  border-radius: 5px;
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 6px;
   border: none;
   background: transparent;
   color: var(--gray-600);
@@ -54,6 +55,14 @@
 }
 .btnAction:hover { background: var(--gray-100); color: var(--gray-900); }
 .btnAction:disabled { opacity: 0.45; cursor: not-allowed; }
+.btnAction:focus-visible,
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible,
+.btnDanger:focus-visible,
+.btnClearAll:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
 .btnActionPrimary { color: var(--primary); }
 .btnActionPrimary:hover { background: var(--primary-light) !important; color: var(--primary-dark) !important; }
 .btnActionGreen { color: #059669; }
@@ -78,25 +87,25 @@
 /* ── Buttons ──────────────────────────────────── */
 .btnPrimary {
   background: var(--primary); color: white;
-  padding: 10px 20px; border-radius: var(--radius-sm);
-  font-size: 13px; font-weight: 600; border: none;
+  min-height: 40px; padding: 10px 18px; border-radius: 6px;
+  font-size: 14px; font-weight: 600; border: none;
   cursor: pointer; transition: var(--transition);
   font-family: inherit;
 }
 .btnPrimary:hover { background: var(--primary-dark); }
 .btnPrimary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btnSecondary {
-  background: var(--gray-100); color: var(--gray-700);
-  padding: 10px 20px; border-radius: var(--radius-sm);
-  font-size: 13px; font-weight: 600; border: none;
+  background: white; color: var(--gray-700);
+  min-height: 40px; padding: 10px 18px; border-radius: 6px;
+  font-size: 14px; font-weight: 600; border: 1px solid var(--gray-200);
   cursor: pointer; transition: var(--transition);
   font-family: inherit;
 }
-.btnSecondary:hover { background: var(--gray-200); }
+.btnSecondary:hover { background: var(--gray-100); color: var(--gray-900); }
 .btnDanger {
   background: var(--danger); color: white;
-  padding: 10px 20px; border-radius: var(--radius-sm);
-  font-size: 13px; font-weight: 600; border: none;
+  min-height: 40px; padding: 10px 18px; border-radius: 6px;
+  font-size: 14px; font-weight: 600; border: none;
   cursor: pointer; transition: var(--transition);
   font-family: inherit;
 }
@@ -112,8 +121,9 @@
   z-index: 200; padding: 24px;
 }
 .formModal {
-  background: white; border-radius: var(--radius-lg);
+  background: white; border-radius: 10px;
   width: 100%; max-width: 520px;
+  border: 1px solid var(--gray-200);
   box-shadow: var(--shadow-lg); overflow: hidden;
   animation: slideUp 0.2s ease;
 }
@@ -147,8 +157,9 @@
 .required { color: var(--danger); }
 .fieldHint { font-size: 11px; color: var(--gray-400); }
 .input, .select, .textarea {
-  border: 1px solid var(--gray-200); border-radius: var(--radius-sm);
-  padding: 9px 12px; font-size: 13.5px; color: var(--gray-800);
+  min-height: 40px;
+  border: 1px solid var(--gray-200); border-radius: 6px;
+  padding: 9px 12px; font-size: 14px; color: var(--gray-800);
   font-family: inherit; outline: none; transition: var(--transition);
   background: white;
 }
@@ -180,22 +191,24 @@
 /* ── Table card ───────────────────────────────── */
 .tableCard {
   background: white;
-  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
   box-shadow: var(--shadow-sm);
   overflow: auto;
   max-height: calc(100vh - 180px);
 }
-.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; caption-side: bottom; }
 
 .headRow th {
   text-align: left;
-  padding: 11px 16px;
-  background: var(--gray-50);
+  height: 48px;
+  padding: 12px 16px;
+  background: white;
   color: var(--gray-500);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
   border-bottom: 1px solid var(--gray-200);
   white-space: nowrap;
   position: sticky;
@@ -203,9 +216,9 @@
   z-index: 2;
 }
 .filterRow th {
-  padding: 6px 8px;
+  padding: 8px;
   background: #f8fafc;
-  border-bottom: 2px solid var(--gray-200);
+  border-bottom: 1px solid var(--gray-200);
   position: sticky;
   top: 41px;
   z-index: 2;
@@ -219,11 +232,11 @@
   white-space: nowrap;
 }
 .thSortable:hover {
-  background: #eef2ff !important;
+  background: var(--gray-50) !important;
   color: var(--primary) !important;
 }
 .thSortActive {
-  background: #e8f0fe !important;
+  background: rgba(59, 130, 246, 0.06) !important;
   color: var(--primary) !important;
 }
 .thSortInner {
@@ -246,9 +259,10 @@
 /* ── Status filter dropdown ───────────────────── */
 .statusFilterSelect {
   width: 100%;
-  padding: 5px 8px;
+  min-height: 34px;
+  padding: 6px 8px;
   border: 1px solid var(--gray-200);
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 12px;
   color: var(--gray-700);
   background: white;
@@ -278,8 +292,8 @@
   display: flex; align-items: center; pointer-events: none; line-height: 1;
 }
 .colFilterInput {
-  width: 100%; padding: 5px 24px 5px 26px;
-  border: 1px solid var(--gray-200); border-radius: 5px;
+  width: 100%; min-height: 34px; padding: 6px 24px 6px 28px;
+  border: 1px solid var(--gray-200); border-radius: 6px;
   font-size: 12px; color: var(--gray-700); background: white;
   outline: none; font-family: inherit; transition: var(--transition);
 }
@@ -295,14 +309,14 @@
 
 /* ── Table rows ───────────────────────────────── */
 .table td {
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--gray-100);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--gray-200);
   color: var(--gray-700);
   vertical-align: middle;
 }
 .table tbody tr:last-child td { border-bottom: none; }
 .table tbody tr:nth-child(odd)  td { background: #ffffff; }
-.table tbody tr:nth-child(even) td { background: #f8fafc; }
+.table tbody tr:nth-child(even) td { background: #ffffff; }
 .table tbody tr:hover td { background: var(--gray-50); }
 .tdStt   { text-align: center; color: var(--gray-400); font-size: 13px; }
 .tdCenter { text-align: center; }
@@ -312,7 +326,7 @@
   display: inline-block;
   font-family: monospace; font-size: 12px; font-weight: 700;
   color: var(--primary); background: var(--primary-light);
-  padding: 3px 10px; border-radius: 99px; letter-spacing: 0.5px;
+  padding: 3px 10px; border-radius: 999px; letter-spacing: 0.5px;
 }
 
 /* ── Status / boolean badges ──────────────────── */
@@ -344,12 +358,18 @@
 /* ── Icon action buttons ──────────────────────── */
 .actions { display: flex; gap: 4px; justify-content: center; }
 .btnIconEdit, .btnIconDelete, .btnIconToggle {
-  width: 30px; height: 30px;
-  border-radius: var(--radius-sm);
+  width: 32px; height: 32px;
+  border-radius: 6px;
   border: 1px solid var(--gray-200);
   background: white; color: var(--gray-500);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; transition: var(--transition); flex-shrink: 0;
+}
+.btnIconEdit:focus-visible,
+.btnIconDelete:focus-visible,
+.btnIconToggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
 }
 .btnIconEdit:hover   { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
 .btnIconDelete:hover { background: #fee2e2; color: var(--danger); border-color: #fca5a5; }

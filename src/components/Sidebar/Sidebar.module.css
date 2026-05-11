@@ -100,6 +100,9 @@
 .section {
   padding: 0;
   margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .sectionTitle {
@@ -147,6 +150,69 @@
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
 }
 
+.group {
+  position: relative;
+}
+
+.chevron {
+  margin-left: auto;
+  color: var(--gray-400);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+  color: var(--primary);
+}
+
+.subMenu {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease-in-out, opacity 0.25s ease, margin-top 0.25s ease;
+}
+
+.subMenuOpen {
+  max-height: 520px;
+  opacity: 1;
+  margin-top: 4px;
+}
+
+.subMenuInner {
+  margin: 2px 0 8px 22px;
+  padding-left: 14px;
+  border-left: 2px solid var(--gray-100);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subItem {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--gray-500);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.subItem:hover {
+  background: var(--gray-50);
+  color: var(--gray-900);
+}
+
+.subActive {
+  background: rgba(59, 130, 246, 0.06);
+  color: var(--primary);
+  font-weight: 600;
+}
+
 .navIcon {
   flex-shrink: 0;
   width: 22px;
@@ -181,6 +247,16 @@
   height: 1px;
   background: var(--gray-100);
   margin: 14px 8px;
+}
+
+.activeHint {
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--gray-50);
+  color: var(--gray-500);
+  font-size: 12px;
+  border: 1px solid var(--gray-100);
 }
 
 /* Footer */
@@ -249,6 +325,10 @@
 .collapsed .navItem {
   justify-content: center;
   padding: 12px;
+}
+
+.collapsed .subMenu {
+  display: none;
 }
 
 .collapsed .footer {

@@ -1,4 +1,5 @@
 'use client';
+import { useMemo, useState } from 'react';
 import styles from './Sidebar.module.css';
 import { useApp } from '@/context/AppContext';
 import { PageKey } from '@/types';
@@ -6,6 +7,7 @@ import {
   Bot,
   Building2,
   CalendarDays,
+  ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   ClipboardList,
@@ -27,8 +29,16 @@ interface NavItem {
   badge?: string;
 }
 
+interface NavGroup {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  items: NavItem[];
+}
+
 /* ── Quản lý chung ─────────────────────────────── */
 const MODULE0: NavItem[] = [
+  { key: 'dashboard', icon: Table2, label: 'Tổng Quan' },
   { key: 'config-month', icon: CalendarDays, label: 'Tháng Phân Bổ' },
 ];
 
@@ -50,6 +60,12 @@ const MODULE2: NavItem[] = [
   { key: 'export-attendance', icon: FileSpreadsheet, label: 'Xuất Báo Cáo' },
 ];
 
+const GROUPS: NavGroup[] = [
+  { id: 'general', title: 'Quản lý chung', icon: Table2, items: MODULE0 },
+  { id: 'config', title: 'Module I – Cấu hình', icon: Settings, items: MODULE1 },
+  { id: 'distribution', title: 'Module II – Phân bổ chấm công', icon: Bot, items: MODULE2 },
+];
+
 function NavList({ items, currentPage, navigate, collapsed }: {
   items: NavItem[];
   currentPage: string;
@@ -61,7 +77,7 @@ function NavList({ items, currentPage, navigate, collapsed }: {
       {items.map(item => (
         <button
           key={item.key}
-          className={`${styles.navItem} ${currentPage === item.key ? styles.active : ''}`}
+          className={`${styles.subItem} ${currentPage === item.key ? styles.subActive : ''}`}
           onClick={() => navigate(item.key)}
           title={collapsed ? item.label : undefined}
         >
@@ -78,9 +94,60 @@ function NavList({ items, currentPage, navigate, collapsed }: {
   );
 }
 
+function NavGroupItem({ group, currentPage, navigate, collapsed, onCollapsedOpen }: {
+  group: NavGroup;
+  currentPage: PageKey;
+  navigate: (k: PageKey) => void;
+  collapsed: boolean;
+  onCollapsedOpen: () => void;
+}) {
+  const active = group.items.some(item => item.key === currentPage);
+  const [manualOpen, setManualOpen] = useState(false);
+  const isOpen = !collapsed && (manualOpen || active);
+  const GroupIcon = group.icon;
+
+  const handleToggle = () => {
+    if (collapsed) {
+      onCollapsedOpen();
+      setManualOpen(true);
+      return;
+    }
+    setManualOpen(prev => !prev);
+  };
+
+  return (
+    <div className={styles.group}>
+      <button
+        className={`${styles.navItem} ${active ? styles.active : ''}`}
+        onClick={handleToggle}
+        title={collapsed ? group.title : undefined}
+        aria-expanded={isOpen}
+      >
+        <span className={styles.navIcon}>
+          <GroupIcon size={collapsed ? 22 : 20} strokeWidth={2} />
+        </span>
+        {!collapsed && <span className={styles.navLabel}>{group.title}</span>}
+        {!collapsed && (
+          <ChevronRight size={16} className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`} />
+        )}
+      </button>
+
+      <div className={`${styles.subMenu} ${isOpen ? styles.subMenuOpen : ''}`}>
+        <div className={styles.subMenuInner}>
+          <NavList items={group.items} currentPage={currentPage} navigate={navigate} collapsed={collapsed} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Sidebar() {
   const { currentPage, setCurrentPage, sidebarCollapsed, toggleSidebar } = useApp();
   const navigate = (key: PageKey) => setCurrentPage(key);
+  const activeGroupTitle = useMemo(
+    () => GROUPS.find(group => group.items.some(item => item.key === currentPage))?.title,
+    [currentPage],
+  );
 
   return (
     <aside className={`${styles.sidebar} ${sidebarCollapsed ? styles.collapsed : ''}`}>
@@ -102,35 +169,22 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav className={styles.nav}>
-
-        {/* ── Quản lý chung ── */}
+        {!sidebarCollapsed && <div className={styles.sectionTitle}>Điều hướng</div>}
         <div className={styles.section}>
-          {!sidebarCollapsed && (
-            <div className={styles.sectionTitle}>QUẢN LÝ CHUNG</div>
-          )}
-          <NavList items={MODULE0} currentPage={currentPage} navigate={navigate} collapsed={sidebarCollapsed} />
+          {GROUPS.map(group => (
+            <NavGroupItem
+              key={group.id}
+              group={group}
+              currentPage={currentPage}
+              navigate={navigate}
+              collapsed={sidebarCollapsed}
+              onCollapsedOpen={toggleSidebar}
+            />
+          ))}
         </div>
-
-        <div className={styles.divider} />
-
-        {/* ── Module I – Cấu hình ── */}
-        <div className={styles.section}>
-          {!sidebarCollapsed && (
-            <div className={styles.sectionTitle}>MODULE I – CẤU HÌNH</div>
-          )}
-          <NavList items={MODULE1} currentPage={currentPage} navigate={navigate} collapsed={sidebarCollapsed} />
-        </div>
-
-        <div className={styles.divider} />
-
-        {/* ── Module II – Phân bổ ── */}
-        <div className={styles.section}>
-          {!sidebarCollapsed && (
-            <div className={styles.sectionTitle}>MODULE II – PHÂN BỔ CHẤM CÔNG</div>
-          )}
-          <NavList items={MODULE2} currentPage={currentPage} navigate={navigate} collapsed={sidebarCollapsed} />
-        </div>
-
+        {!sidebarCollapsed && activeGroupTitle && (
+          <div className={styles.activeHint}>Đang ở: {activeGroupTitle}</div>
+        )}
       </nav>
 
       {/* Footer */}
