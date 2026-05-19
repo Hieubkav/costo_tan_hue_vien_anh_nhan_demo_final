@@ -917,7 +917,7 @@ export const editEntriesByCodeDay = mutation({
     changes: v.array(v.object({
       empCode: v.string(),
       day: v.number(),
-      dayType: v.string(),
+      dayType: v.union(v.string(), v.number()),
     })),
     reason: v.optional(v.string()),
   },
@@ -933,7 +933,9 @@ export const editEntriesByCodeDay = mutation({
         .withIndex("by_monthEmployeeDay", (q) => q.eq("monthId", args.monthId).eq("employeeId", emp._id).eq("day", change.day))
         .first();
       if (!entry) continue;
-      await ctx.db.patch(entry._id, { token: change.dayType, isManualEdit: true, source: "manual" });
+      const tokenMap: Record<number, string> = { 0: "X", 1: "LP", 2: "PN", 3: "Ô", 4: "TS", 5: "DS", 6: "O", 7: "NL", 8: "OF", 9: "P", 10: "X/2", 11: "LL", 12: "LN" };
+      const token = typeof change.dayType === "number" ? (tokenMap[change.dayType] ?? String(change.dayType)) : change.dayType;
+      await ctx.db.patch(entry._id, { token, isManualEdit: true, source: "manual" });
       await ctx.db.insert("auditLogs", {
         monthId: args.monthId,
         employeeId: emp._id,
@@ -941,7 +943,7 @@ export const editEntriesByCodeDay = mutation({
         action: "manual_edit",
         fieldChanged: "token",
         oldValue: entry.token,
-        newValue: change.dayType,
+        newValue: token,
         changedAt: Date.now(),
         reason: args.reason,
       });

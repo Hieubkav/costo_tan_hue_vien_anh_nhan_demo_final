@@ -2,6 +2,17 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  users: defineTable({
+    username: v.string(),
+    passwordHash: v.string(),
+    role: v.string(),
+    fullName: v.optional(v.string()),
+    note: v.optional(v.string()),
+    isActive: v.boolean(),
+  })
+    .index("by_username", ["username"])
+    .index("by_isActive", ["isActive"]),
+
   // ═══════════════════════════════════════════════
   // CONFIG LAYER
   // ═══════════════════════════════════════════════

@@ -19,6 +19,14 @@ function monthLabel(month: { month: number; year: number }) {
   return `${String(month.month).padStart(2, "0")}/${month.year}`;
 }
 
+function tokenFromDayType(value: string | number) {
+  const map: Record<number, string> = { 0: "X", 1: "LP", 2: "PN", 3: "Ô", 4: "TS", 5: "DS", 6: "O", 7: "NL", 8: "OF", 9: "P", 10: "X/2", 11: "LL", 12: "LN" };
+  if (typeof value === "number") return map[value] ?? String(value);
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && String(numeric) === value) return map[numeric] ?? value;
+  return value;
+}
+
 function fromDate(month: { month: number; year: number }) {
   return `01/${String(month.month).padStart(2, "0")}/${month.year}`;
 }
@@ -65,6 +73,86 @@ async function getMonthOrThrow(ctx: any, id: Id<"months">) {
   if (!month) throw new Error("Tháng không tồn tại");
   return month;
 }
+
+async function sourceKeyForMonth(ctx: any, monthId?: Id<"months">) {
+  if (!monthId) return undefined;
+  const month = await ctx.db.get(monthId);
+  return month ? monthLabel(month) : undefined;
+}
+
+async function scopedRows(ctx: any, table: string, monthId?: Id<"months">) {
+  const key = await sourceKeyForMonth(ctx, monthId);
+  if (!key) return await (ctx.db.query as any)(table).collect();
+  const scoped = await (ctx.db.query as any)(table).withIndex("by_sourceMonth", (q: any) => q.eq("sourceMonthKey", key)).collect();
+  return scoped.length > 0 ? scoped : await (ctx.db.query as any)(table).collect();
+}
+
+export const listUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("users").collect();
+    return rows.sort((a, b) => a._creationTime - b._creationTime).map((u) => ({
+      id: u._id,
+      username: u.username,
+      full_name: u.fullName ?? "",
+      role: u.role,
+      note: u.note ?? "",
+      created_at: new Date(u._creationTime).toISOString().slice(0, 10),
+    }));
+  },
+});
+
+export const getUserForLogin = query({
+  args: { username: v.string() },
+  handler: async (ctx, args) => {
+    const u = await ctx.db.query("users").withIndex("by_username", (q) => q.eq("username", args.username)).first();
+    if (!u || !u.isActive) return null;
+    return { id: u._id, username: u.username, passwordHash: u.passwordHash, role: u.role, fullName: u.fullName ?? "" };
+  },
+});
+
+export const ensureDefaultUser = mutation({
+  args: { username: v.string(), passwordHash: v.string() },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.query("users").withIndex("by_username", (q) => q.eq("username", args.username)).first();
+    if (existing) return { ok: true, id: existing._id, created: false };
+    const id = await ctx.db.insert("users", { username: args.username, passwordHash: args.passwordHash, role: "admin", fullName: "Administrator", note: "Default local admin", isActive: true });
+    return { ok: true, id, created: true };
+  },
+});
+
+export const createUser = mutation({
+  args: { username: v.string(), passwordHash: v.string(), role: v.optional(v.string()), fullName: v.optional(v.string()), note: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.query("users").withIndex("by_username", (q) => q.eq("username", args.username)).first();
+    if (existing) throw new Error("Tên đăng nhập đã tồn tại");
+    const id = await ctx.db.insert("users", { username: args.username, passwordHash: args.passwordHash, role: args.role ?? "admin", fullName: args.fullName ?? "", note: args.note ?? "", isActive: true });
+    return { ok: true, id };
+  },
+});
+
+export const updateUser = mutation({
+  args: { id: v.id("users"), passwordHash: v.optional(v.string()), role: v.optional(v.string()), fullName: v.optional(v.string()), note: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const patch: any = {};
+    if (args.passwordHash) patch.passwordHash = args.passwordHash;
+    if (args.role) patch.role = args.role;
+    if (args.fullName !== undefined) patch.fullName = args.fullName;
+    if (args.note !== undefined) patch.note = args.note;
+    await ctx.db.patch(args.id, patch);
+    return { ok: true };
+  },
+});
+
+export const deleteUser = mutation({
+  args: { id: v.id("users") },
+  handler: async (ctx, args) => {
+    const active = await ctx.db.query("users").withIndex("by_isActive", (q) => q.eq("isActive", true)).collect();
+    if (active.length <= 1) throw new Error("Không thể xóa user cuối cùng");
+    await ctx.db.patch(args.id, { isActive: false });
+    return { ok: true };
+  },
+});
 
 export const listMonths = query({
   args: {},
@@ -164,13 +252,13 @@ export const copyMonth = mutation({
 });
 
 export const listDepartments = query({
-  args: {},
-  handler: async (ctx) => {
-    const depts = await ctx.db.query("departments").collect();
-    const parentIds = [...new Set(depts.map((d) => d.parentId).filter(Boolean))] as Id<"departments">[];
+  args: { monthId: v.optional(v.id("months")) },
+  handler: async (ctx, args) => {
+    const depts: any[] = await scopedRows(ctx, "departments", args.monthId);
+    const parentIds = [...new Set(depts.map((d: any) => d.parentId).filter(Boolean))] as Id<"departments">[];
     const parents = await Promise.all(parentIds.map((id) => ctx.db.get(id)));
     const parentMap = new Map(parents.filter(Boolean).map((p) => [String(p!._id), p!.name]));
-    return depts.sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999)).map((d) => ({
+    return depts.sort((a: any, b: any) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999)).map((d: any) => ({
       id: d._id,
       monthId: "",
       code: d.code ?? String(d.legacyId ?? ""),
@@ -185,13 +273,14 @@ export const listDepartments = query({
 });
 
 export const upsertDepartment = mutation({
-  args: { id: v.optional(v.id("departments")), code: v.optional(v.string()), name: v.string(), parentId: v.optional(v.union(v.id("departments"), v.null())), note: v.optional(v.string()) },
+  args: { id: v.optional(v.id("departments")), monthId: v.optional(v.id("months")), code: v.optional(v.string()), name: v.string(), parentId: v.optional(v.union(v.id("departments"), v.null())), note: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    const sourceMonthKey = await sourceKeyForMonth(ctx, args.monthId);
     if (args.id) {
-      await ctx.db.patch(args.id, { code: args.code, name: args.name, parentId: args.parentId ?? undefined });
+      await ctx.db.patch(args.id, { code: args.code, name: args.name, parentId: args.parentId ?? undefined, sourceMonthKey });
       return { ok: true, id: args.id };
     }
-    const id = await ctx.db.insert("departments", { code: args.code, name: args.name, parentId: args.parentId ?? undefined, isActive: true });
+    const id = await ctx.db.insert("departments", { code: args.code, name: args.name, parentId: args.parentId ?? undefined, sourceMonthKey, isActive: true });
     return { ok: true, id };
   },
 });
@@ -207,11 +296,11 @@ export const setDepartmentActive = mutation({
 });
 
 export const listShifts = query({
-  args: {},
-  handler: async (ctx) => {
-    const [schedules, depts] = await Promise.all([ctx.db.query("workSchedules").collect(), ctx.db.query("departments").collect()]);
-    const deptMap = new Map(depts.map((d) => [String(d._id), d]));
-    return schedules.map((s) => {
+  args: { monthId: v.optional(v.id("months")) },
+  handler: async (ctx, args) => {
+    const [schedules, depts]: [any[], any[]] = await Promise.all([scopedRows(ctx, "workSchedules", args.monthId), scopedRows(ctx, "departments", args.monthId)]);
+    const deptMap = new Map<string, any>(depts.map((d: any) => [String(d._id), d]));
+    return schedules.map((s: any) => {
       const dept = s.departmentId ? deptMap.get(String(s.departmentId)) : undefined;
       return {
         id: s._id,
@@ -239,6 +328,7 @@ export const listShifts = query({
 export const upsertShift = mutation({
   args: {
     id: v.optional(v.id("workSchedules")),
+    monthId: v.optional(v.id("months")),
     name: v.string(),
     departmentId: v.optional(v.union(v.id("departments"), v.null())),
     isDefault: v.optional(v.boolean()),
@@ -252,6 +342,7 @@ export const upsertShift = mutation({
     otCalc: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const sourceMonthKey = await sourceKeyForMonth(ctx, args.monthId);
     const patch = {
       name: args.name,
       departmentId: args.departmentId ?? undefined,
@@ -264,6 +355,7 @@ export const upsertShift = mutation({
       lateThreshold: args.lateMinutes ?? 0,
       overtimeThreshold: args.otThreshold ?? 0,
       overtimeCalculationMethod: otCalcValue(args.otCalc),
+      sourceMonthKey,
     };
     if (args.id) {
       await ctx.db.patch(args.id, patch);
@@ -283,19 +375,20 @@ export const deleteShift = mutation({
 });
 
 export const listLeaveTypes = query({
-  args: {},
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("leaveTypes").collect();
-    return rows.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999)).map((r) => ({
+  args: { monthId: v.optional(v.id("months")) },
+  handler: async (ctx, args) => {
+    const rows: any[] = await scopedRows(ctx, "leaveTypes", args.monthId);
+    return rows.sort((a: any, b: any) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999)).map((r: any) => ({
       id: r._id, monthId: "", code: r.code, name: r.name, description: "", paid: r.isPaid, note: "", createdAt: new Date(r._creationTime).toISOString().slice(0, 10),
     }));
   },
 });
 
 export const upsertLeaveType = mutation({
-  args: { id: v.optional(v.id("leaveTypes")), code: v.string(), name: v.string(), description: v.optional(v.string()), paid: v.optional(v.boolean()), note: v.optional(v.string()) },
+  args: { id: v.optional(v.id("leaveTypes")), monthId: v.optional(v.id("months")), code: v.string(), name: v.string(), description: v.optional(v.string()), paid: v.optional(v.boolean()), note: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const patch = { code: args.code, name: args.name, isPaid: Boolean(args.paid), affectsWorkday: !WORK_TOKENS.has(args.code) };
+    const sourceMonthKey = await sourceKeyForMonth(ctx, args.monthId);
+    const patch = { code: args.code, name: args.name, sourceMonthKey, isPaid: Boolean(args.paid), affectsWorkday: !WORK_TOKENS.has(args.code) };
     if (args.id) {
       await ctx.db.patch(args.id, patch);
       return { ok: true, id: args.id };
@@ -314,19 +407,20 @@ export const deleteLeaveType = mutation({
 });
 
 export const listSpecialGroups = query({
-  args: {},
-  handler: async (ctx) => {
-    const rows = await ctx.db.query("specialGroups").collect();
-    return rows.map((r) => ({
+  args: { monthId: v.optional(v.id("months")) },
+  handler: async (ctx, args) => {
+    const rows: any[] = await scopedRows(ctx, "specialGroups", args.monthId);
+    return rows.map((r: any) => ({
       id: r._id, monthId: "", code: r.code, name: r.name, workHours: r.maxHoursPerDay, note: "", createdAt: new Date(r._creationTime).toISOString().slice(0, 10),
     }));
   },
 });
 
 export const upsertSpecialGroup = mutation({
-  args: { id: v.optional(v.id("specialGroups")), code: v.string(), name: v.string(), workHours: v.number(), note: v.optional(v.string()) },
+  args: { id: v.optional(v.id("specialGroups")), monthId: v.optional(v.id("months")), code: v.string(), name: v.string(), workHours: v.number(), note: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const patch = { code: args.code, name: args.name, maxHoursPerDay: args.workHours };
+    const sourceMonthKey = await sourceKeyForMonth(ctx, args.monthId);
+    const patch = { code: args.code, name: args.name, sourceMonthKey, maxHoursPerDay: args.workHours };
     if (args.id) {
       await ctx.db.patch(args.id, patch);
       return { ok: true, id: args.id };
@@ -556,6 +650,88 @@ export const markDistributionStep = mutation({
     const month = await getMonthOrThrow(ctx, args.monthId);
     await ctx.db.patch(args.monthId, { settings: { ...month.settings, pipeline: { ...(month.settings?.pipeline ?? {}), [`step${args.step}Done`]: args.done ?? true } } });
     return { ok: true, step: args.step };
+  },
+});
+
+export const invalidateDistributionAfter = mutation({
+  args: { monthId: v.id("months"), afterDisplayStep: v.number() },
+  handler: async (ctx, args) => {
+    const month = await getMonthOrThrow(ctx, args.monthId);
+    assertWritable(month);
+    const pipeline = { ...(month.settings?.pipeline ?? {}) };
+    const reset: number[] = [];
+    for (let step = Math.floor(args.afterDisplayStep) + 1; step <= 7; step++) {
+      if (pipeline[`step${step}Done`]) reset.push(step);
+      pipeline[`step${step}Done`] = false;
+    }
+    await ctx.db.patch(args.monthId, { settings: { ...month.settings, pipeline } });
+    return { ok: true, reset };
+  },
+});
+
+export const bulkSetEmployeeField = mutation({
+  args: { monthId: v.id("months"), ids: v.array(v.id("employeeMonthSnapshots")), field: v.string(), value: v.union(v.string(), v.number(), v.boolean(), v.null()) },
+  handler: async (ctx, args) => {
+    const month = await getMonthOrThrow(ctx, args.monthId);
+    assertWritable(month);
+    const allowed = new Set(["workdays", "overtimeHours", "lateMinutes", "phepNam", "groupCode", "groupCodeEndDate", "lastDayOffPrevMonth", "isActive"]);
+    if (!allowed.has(args.field)) throw new Error("Field không được phép bulk update");
+    let updated = 0;
+    for (const id of args.ids) {
+      const snap = await ctx.db.get(id);
+      if (!snap || snap.monthId !== args.monthId) continue;
+      const numeric = new Set(["workdays", "overtimeHours", "lateMinutes", "phepNam", "lastDayOffPrevMonth"]);
+      const patch: any = { [args.field]: numeric.has(args.field) ? Number(args.value ?? 0) : args.value };
+      await ctx.db.patch(id, patch);
+      updated++;
+    }
+    return { ok: true, updated };
+  },
+});
+
+export const syncPrevMonthRestDays = mutation({
+  args: { monthId: v.id("months") },
+  handler: async (ctx, args) => {
+    const month = await getMonthOrThrow(ctx, args.monthId);
+    assertWritable(month);
+    const prevMonthNum = month.month === 1 ? 12 : month.month - 1;
+    const prevYear = month.month === 1 ? month.year - 1 : month.year;
+    const prev = await ctx.db.query("months").withIndex("by_yearMonth", (q) => q.eq("year", prevYear).eq("month", prevMonthNum)).first();
+    if (!prev) return { ok: true, synced: 0, missingPrevMonth: true };
+    const snaps = await ctx.db.query("employeeMonthSnapshots").withIndex("by_monthId", (q) => q.eq("monthId", args.monthId)).collect();
+    let synced = 0;
+    for (const snap of snaps) {
+      const entries = await ctx.db.query("attendanceDayEntries").withIndex("by_monthEmployee", (q) => q.eq("monthId", prev._id).eq("employeeId", snap.employeeId)).collect();
+      const restDays = entries.filter((e) => !WORK_TOKENS.has(e.token)).map((e) => e.day).sort((a, b) => b - a);
+      if (restDays[0]) {
+        await ctx.db.patch(snap._id, { lastDayOffPrevMonth: restDays[0] });
+        synced++;
+      }
+    }
+    return { ok: true, synced };
+  },
+});
+
+export const relinkEmployeeDepartments = mutation({
+  args: { monthId: v.id("months") },
+  handler: async (ctx, args) => {
+    const month = await getMonthOrThrow(ctx, args.monthId);
+    assertWritable(month);
+    const snaps = await ctx.db.query("employeeMonthSnapshots").withIndex("by_monthId", (q) => q.eq("monthId", args.monthId)).collect();
+    let linked = 0;
+    const notFound: string[] = [];
+    for (const snap of snaps) {
+      const emp = await ctx.db.get(snap.employeeId);
+      if (!emp?.departmentId) {
+        notFound.push(String(snap.employeeId));
+        continue;
+      }
+      if (snap.departmentId !== emp.departmentId) {
+        await ctx.db.patch(snap._id, { departmentId: emp.departmentId });
+        linked++;
+      }
+    }
+    return { ok: true, linked, notFound, totalChecked: snaps.length };
   },
 });
 
