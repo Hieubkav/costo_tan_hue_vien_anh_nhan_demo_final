@@ -5,6 +5,14 @@
 - Không mở rộng scope ngoài yêu cầu.
 - Ưu tiên thay đổi nhỏ, dễ rollback.
 
+# Large-scale System Design Guardrails
+- Không thể “test đến đúng”: test chỉ hỗ trợ; correctness phải đến từ thiết kế đơn giản, invariant rõ, data model chặt và edge case được nghĩ trước.
+- Chậm kéo dài có thể tệ hơn lỗi rõ ràng: với hot path/user-facing, ưu tiên timeout, fail-fast, backpressure, load shedding hoặc degrade có kiểm soát thay vì treo âm thầm.
+- Steady state nên là worst state: thiết kế sao cho trạng thái bình thường đã chịu được tải/queue/data thường trực; không phụ thuộc cleanup thủ công, job phục hồi nặng hoặc “sau này xử lý”.
+- Simple beats clever: chọn giải pháp dễ đọc, dễ suy luận, dễ rollback và dễ vận hành trước khi dùng abstraction/magic/công nghệ phức tạp.
+- Architecture > raw performance: ưu tiên boundary, ownership, data flow, cache strategy và failure mode đúng; chỉ tối ưu micro khi có evidence đo được.
+- Queue không phải mặc định tốt: chỉ thêm queue khi cần tách tải/độ trễ rõ ràng và đã có idempotency, retry policy, dead-letter/monitoring; tránh dùng queue để che thiết kế đồng bộ sai.
+
 # Clean-by-construction
 - Ưu tiên đọc code kỹ, bám pattern sẵn có để giảm lỗi ngay từ lúc viết.
 - Cấm tuyệt đối tự chạy lint/unit test.
@@ -158,15 +166,9 @@
 - Monitor trước deploy: budget alerts + ước lượng Records × Size × Requests/day; track slow queries >1s.
 
 <!-- convex-ai-start -->
-
 This project uses [Convex](https://convex.dev) as its backend.
 
-When working on Convex code, **always read
-`convex/_generated/ai/guidelines.md` first** for important guidelines on
-how to correctly use Convex APIs and patterns. The file contains rules that
-override what you may have learned about Convex from training data.
+When working on Convex code, **always read `convex/_generated/ai/guidelines.md` first** for important guidelines on how to correctly use Convex APIs and patterns. The file contains rules that override what you may have learned about Convex from training data.
 
-Convex agent skills for common tasks can be installed by running
-`npx convex ai-files install`.
-
+Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
 <!-- convex-ai-end -->
