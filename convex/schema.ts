@@ -31,6 +31,7 @@ export default defineSchema({
     .index("by_isActive", ["isActive"])
     .index("by_legacyId", ["legacyId"])
     .index("by_source", ["sourceMonthKey", "sourceId"])
+    .index("by_sourceMonth", ["sourceMonthKey"])
     .index("by_sourceCode", ["sourceMonthKey", "code"]),
 
 
