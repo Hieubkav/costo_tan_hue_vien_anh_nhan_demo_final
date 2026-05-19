@@ -2,6 +2,7 @@ import { query, mutation, action, internalMutation, internalQuery } from "./_gen
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
+import { UPSTREAM_ALLOC_RULES } from "./upstreamSeedData";
 
 type MonthSettings = {
   version: number;
@@ -15,6 +16,7 @@ type MonthSettings = {
     maxConsecutiveWorkdays: number;
     maxCrossMonthRestGapDays: number;
     restBalanceMaxDifference: number;
+    maxDayOffDifference?: number;
     shiftBalanceMaxDifference: number;
     lateMaxMinutesPerDay: number;
     minOvertimeMinutesPerDay: number;
@@ -23,6 +25,7 @@ type MonthSettings = {
     specialGroupMaxHoursPerDayDefault: number;
     pnPlacement: "rest_tail";
     pnPlacementStrictness: "warning";
+    pnStartFromDay?: number;
     balanceRestByDepartment: boolean;
     protectedDepartmentNames: string[];
     multiShiftDepartmentNames: string[];
@@ -105,6 +108,7 @@ async function buildDefaultSettings(
       maxConsecutiveWorkdays: copiedRules?.maxConsecutiveWorkdays ?? 6,
       maxCrossMonthRestGapDays: copiedRules?.maxCrossMonthRestGapDays ?? 6,
       restBalanceMaxDifference: copiedRules?.restBalanceMaxDifference ?? 1,
+      maxDayOffDifference: copiedRules?.maxDayOffDifference ?? UPSTREAM_ALLOC_RULES.maxDayOffDifference,
       shiftBalanceMaxDifference: copiedRules?.shiftBalanceMaxDifference ?? 1,
       lateMaxMinutesPerDay: copiedRules?.lateMaxMinutesPerDay ?? 9,
       minOvertimeMinutesPerDay: copiedRules?.minOvertimeMinutesPerDay ?? 60,
@@ -113,6 +117,7 @@ async function buildDefaultSettings(
       specialGroupMaxHoursPerDayDefault: copiedRules?.specialGroupMaxHoursPerDayDefault ?? 7,
       pnPlacement: "rest_tail",
       pnPlacementStrictness: "warning",
+      pnStartFromDay: copiedRules?.pnStartFromDay ?? UPSTREAM_ALLOC_RULES.pnStartFromDay,
       balanceRestByDepartment: copiedRules?.balanceRestByDepartment ?? true,
       protectedDepartmentNames: copiedRules?.protectedDepartmentNames ?? ["Ban giám đốc"],
       multiShiftDepartmentNames: copiedRules?.multiShiftDepartmentNames ?? ["Bảo vệ", "Cửa Hàng", "Nhà Hàng", "Kinh Doanh"],
@@ -354,6 +359,7 @@ export const create = mutation({
       month: args.month,
       status: "draft",
       daysInMonth,
+      locked: false,
       settings: await buildDefaultSettings(ctx, { year: args.year, month: args.month }),
     });
     return monthId;
@@ -370,6 +376,7 @@ export const resetSettings = mutation({
     const month = await ctx.db.get(args.id);
     if (!month) throw new Error("Tháng không tồn tại");
     if (month.status === "finalized") throw new Error("Không thể đổi cấu hình tháng đã chốt");
+    if (month.locked) throw new Error("Tháng đang bị khóa. Hãy mở khóa trước khi đổi cấu hình.");
 
     const prevYm = previousYearMonth(month.year, month.month);
     const previousMonth = await ctx.db.query("months")
@@ -419,6 +426,9 @@ export const update = mutation({
     if (existing.status === "finalized") {
       throw new Error("Không thể sửa tháng đã chốt");
     }
+    if (existing.locked) {
+      throw new Error("Tháng đang bị khóa. Hãy mở khóa trước khi chỉnh sửa.");
+    }
 
     const duplicate = await ctx.db
       .query("months")
@@ -435,10 +445,32 @@ export const update = mutation({
       month: args.month,
       daysInMonth: new Date(args.year, args.month, 0).getDate(),
       settings: await buildDefaultSettings(ctx, { year: args.year, month: args.month }),
+      locked: existing.locked ?? false,
     });
   },
 });
 
+
+export const toggleLock = mutation({
+  args: { id: v.id("months"), locked: v.boolean() },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Tháng không tồn tại");
+    if (existing.status === "finalized" && !args.locked) {
+      throw new Error("Không thể mở khóa tháng đã chốt");
+    }
+    await ctx.db.patch(args.id, { locked: args.locked });
+    await ctx.db.insert("auditLogs", {
+      monthId: args.id,
+      action: args.locked ? "lock_month" : "unlock_month",
+      fieldChanged: "locked",
+      oldValue: String(existing.locked ?? false),
+      newValue: String(args.locked),
+      changedAt: Date.now(),
+    });
+    return { locked: args.locked };
+  },
+});
 /** Cập nhật trạng thái tháng */
 export const updateStatus = mutation({
   args: {
@@ -531,6 +563,9 @@ export const remove = action({
     if (!existing) return;
     if (existing.status === "finalized") {
       throw new Error("Không thể xóa tháng đã chốt");
+    }
+    if (existing.locked) {
+      throw new Error("Tháng đang bị khóa. Hãy mở khóa trước khi xóa.");
     }
 
     const TOTAL_STEPS = 7;

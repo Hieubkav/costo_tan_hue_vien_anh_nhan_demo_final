@@ -47,3 +47,8 @@ coverage/
 # ===== Misc =====
 *.pem
 .cache/
+
+# ===== Local databases (Convex is the source of truth) =====
+data/*.duckdb
+data/*.duckdb.wal
+data/*.duckdb.tmp

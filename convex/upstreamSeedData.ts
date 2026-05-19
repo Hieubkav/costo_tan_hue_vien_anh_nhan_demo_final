@@ -1,0 +1,78 @@
+export const UPSTREAM_DEPARTMENTS = [
+  { code: "KD", name: "Kinh Doanh", legacyId: 1, sortOrder: 1 },
+  { code: "SX", name: "Sản Xuất", legacyId: 2, sortOrder: 2 },
+  { code: "KT", name: "Kế Toán", legacyId: 3, sortOrder: 3 },
+  { code: "HR", name: "Nhân Sự", legacyId: 4, sortOrder: 4 },
+  { code: "BGD", name: "Ban Giám Đốc", legacyId: 5, sortOrder: 5 },
+  { code: "BV", name: "Bảo Vệ", legacyId: 6, sortOrder: 6 },
+  { code: "TH", name: "Tổng Hợp", legacyId: 7, sortOrder: 7 },
+  { code: "CNTT", name: "Công Nghệ TT", legacyId: 8, sortOrder: 8 },
+] as const;
+
+export const UPSTREAM_WORK_SCHEDULES = [
+  { name: "Ca làm việc chung của công ty", legacyId: 1, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "16:30", checkOutTimeTo: "16:35", shiftType: false, overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: true },
+  { name: "BỘ PHẬN TỔNG HỢP", departmentCode: "TH", legacyId: 2, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "BỘ PHẬN KẾ TOÁN", departmentCode: "KT", legacyId: 3, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "KHO THÀNH PHẨM", departmentCode: "SX", legacyId: 4, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "CHI NHÁNH ST", departmentCode: "KD", legacyId: 5, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "CƠ ĐIỆN", departmentCode: "SX", legacyId: 6, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "CƠ KHÍ", departmentCode: "SX", legacyId: 7, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "VỆ SINH", departmentCode: "SX", legacyId: 8, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "BỘ PHẬN BẢO VỆ", departmentCode: "BV", legacyId: 9, checkInTimeFrom: "05:50", checkInTime: "06:00", checkOutTime: "14:00", checkOutTimeTo: "14:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "BỘ PHẬN BẢO VỆ (Ca 2)", departmentCode: "BV", legacyId: 10, checkInTimeFrom: "09:50", checkInTime: "10:00", checkOutTime: "18:00", checkOutTimeTo: "18:10", shiftType: "shift2", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "CỬA HÀNG", departmentCode: "KD", legacyId: 11, checkInTimeFrom: "06:20", checkInTime: "06:30", checkOutTime: "14:30", checkOutTimeTo: "14:40", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "CỬA HÀNG (Ca 2)", departmentCode: "KD", legacyId: 12, checkInTimeFrom: "11:50", checkInTime: "12:00", checkOutTime: "20:00", checkOutTimeTo: "20:10", shiftType: "shift2", overtimeCalculationMethod: "subtract_from_checkin", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "NHÀ HÀNG", departmentCode: "KD", legacyId: 13, checkInTimeFrom: "06:20", checkInTime: "06:30", checkOutTime: "14:30", checkOutTimeTo: "14:40", shiftType: "shift1", overtimeCalculationMethod: "subtract_from_checkin", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "NHÀ HÀNG (Ca 2)", departmentCode: "KD", legacyId: 14, checkInTimeFrom: "11:50", checkInTime: "12:00", checkOutTime: "20:00", checkOutTimeTo: "20:10", shiftType: "shift2", overtimeCalculationMethod: "subtract_from_checkin", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "KINH DOANH", departmentCode: "KD", legacyId: 15, checkInTimeFrom: "06:50", checkInTime: "07:00", checkOutTime: "15:00", checkOutTimeTo: "15:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+  { name: "KINH DOANH (Ca 2)", departmentCode: "KD", legacyId: 16, checkInTimeFrom: "13:50", checkInTime: "14:00", checkOutTime: "22:00", checkOutTimeTo: "22:10", shiftType: "shift2", overtimeCalculationMethod: "subtract_from_checkin", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "Ca làm việc 7h30-10h20", legacyId: 17, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "10:20", checkOutTimeTo: "10:30", shiftType: false, overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "Ca làm việc 7h30-17h00", legacyId: 18, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:00", shiftType: false, overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "Ca 17h", legacyId: 19, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:05", shiftType: false, overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 0, lateThreshold: 0, isDefault: false },
+  { name: "Công nghệ TT", departmentCode: "CNTT", legacyId: 20, checkInTimeFrom: "07:20", checkInTime: "07:30", checkOutTime: "17:00", checkOutTimeTo: "17:10", shiftType: "shift1", overtimeCalculationMethod: "add_to_checkout", overtimeThreshold: 60, lateThreshold: 0, isDefault: false },
+] as const;
+
+export const UPSTREAM_LEAVE_TYPES = [
+  { code: "X", name: "Làm 1 ngày", isPaid: true, affectsWorkday: false, sortOrder: 1 },
+  { code: "X/2", name: "Làm nửa ngày", isPaid: true, affectsWorkday: false, sortOrder: 2 },
+  { code: "P", name: "Nghỉ có phép", isPaid: false, affectsWorkday: true, sortOrder: 3 },
+  { code: "PN", name: "Phép năm", isPaid: false, affectsWorkday: true, sortOrder: 4 },
+  { code: "Ô", name: "Nghỉ ốm", isPaid: false, affectsWorkday: true, sortOrder: 5 },
+  { code: "TS", name: "Nghỉ thai sản", isPaid: false, affectsWorkday: true, sortOrder: 6 },
+  { code: "DS", name: "Dưỡng sức", isPaid: false, affectsWorkday: true, sortOrder: 7 },
+  { code: "O", name: "Nghỉ không phép", isPaid: false, affectsWorkday: true, sortOrder: 8 },
+  { code: "NL", name: "Nghỉ lễ", isPaid: false, affectsWorkday: true, sortOrder: 9 },
+  { code: "L", name: "Ngày nghỉ", isPaid: false, affectsWorkday: true, sortOrder: 10 },
+  { code: "LP", name: "Nghỉ chủ nhật", isPaid: false, affectsWorkday: true, sortOrder: 11 },
+  { code: "LL", name: "Đi làm ngày lễ", isPaid: true, affectsWorkday: false, sortOrder: 12 },
+  { code: "LN", name: "Đi làm ngày nghỉ", isPaid: true, affectsWorkday: false, sortOrder: 13 },
+  { code: "H", name: "Ngày hưởng lương", isPaid: false, affectsWorkday: true, sortOrder: 14 },
+  { code: "B", name: "Không đi làm", isPaid: false, affectsWorkday: true, sortOrder: 15 },
+  { code: "OF", name: "Thôi việc", isPaid: false, affectsWorkday: true, sortOrder: 16 },
+] as const;
+
+export const UPSTREAM_SPECIAL_GROUPS = [
+  { code: "18_DUOI_18", name: "Dưới 18 tuổi", maxHoursPerDay: 7 },
+  { code: "19A_CO_THAI", name: "Mang thai", maxHoursPerDay: 7 },
+  { code: "19_NUOI_CON_NHO", name: "Nuôi con nhỏ", maxHoursPerDay: 7 },
+] as const;
+
+export const UPSTREAM_ALLOC_RULES = {
+  maxConsecutiveWorkdays: 6,
+  maxCrossMonthRestGapDays: 6,
+  restBalanceMaxDifference: 1,
+  maxDayOffDifference: 1,
+  shiftBalanceMaxDifference: 1,
+  lateMaxMinutesPerDay: 9,
+  minOvertimeMinutesPerDay: 60,
+  maxOvertimeMinutesBetweenRestDays: 720,
+  sameDepartmentDailyOtMaxDifferenceMinutes: 30,
+  specialGroupMaxHoursPerDayDefault: 7,
+  pnStartFromDay: 15,
+  pnPlacement: "rest_tail",
+  pnPlacementStrictness: "warning",
+  balanceRestByDepartment: true,
+  protectedDepartmentNames: ["Ban Giám Đốc", "Ban giám đốc"],
+  multiShiftDepartmentNames: ["Bảo Vệ", "Bảo vệ", "Cửa Hàng", "Nhà Hàng", "Kinh Doanh"],
+  importAuxPriority: "sheet1_over_template",
+} as const;

@@ -38,6 +38,7 @@ export const importBatch = mutation({
     const month = await ctx.db.get(args.monthId);
     if (!month) throw new Error("Tháng không tồn tại");
     if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể import lại");
+    if (month.locked) throw new Error("Tháng đang bị khóa. Hãy mở khóa trước khi import.");
 
     if (args.isFinalBatch && args.storageId) {
       const oldBatches = await ctx.db

@@ -102,6 +102,7 @@ export default defineSchema({
       v.literal("finalized")
     ),
     daysInMonth: v.number(),
+    locked: v.optional(v.boolean()),
     // Snapshot settings cho tháng này
     settings: v.optional(v.any()),
   }).index("by_yearMonth", ["year", "month"]),

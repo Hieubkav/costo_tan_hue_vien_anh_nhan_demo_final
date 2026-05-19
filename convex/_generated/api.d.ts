@@ -15,6 +15,7 @@ import type * as employees from "../employees.js";
 import type * as imports from "../imports.js";
 import type * as months from "../months.js";
 import type * as seeds from "../seeds.js";
+import type * as upstreamSeedData from "../upstreamSeedData.js";
 import type * as validation from "../validation.js";
 import type * as workSchedules from "../workSchedules.js";
 
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   imports: typeof imports;
   months: typeof months;
   seeds: typeof seeds;
+  upstreamSeedData: typeof upstreamSeedData;
   validation: typeof validation;
   workSchedules: typeof workSchedules;
 }>;

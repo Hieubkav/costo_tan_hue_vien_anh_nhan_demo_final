@@ -11,12 +11,14 @@ type AttendanceRules = {
   maxConsecutiveWorkdays: number;
   maxCrossMonthRestGapDays: number;
   restBalanceMaxDifference: number;
+  maxDayOffDifference: number;
   shiftBalanceMaxDifference: number;
   lateMaxMinutesPerDay: number;
   minOvertimeMinutesPerDay: number;
   maxOvertimeMinutesBetweenRestDays: number;
   sameDepartmentDailyOtMaxDifferenceMinutes: number;
   specialGroupMaxHoursPerDayDefault: number;
+  pnStartFromDay: number;
   protectedDepartmentNames: string[];
   multiShiftDepartmentNames: string[];
 };
@@ -27,15 +29,22 @@ function getRules(month: { settings?: any }): AttendanceRules {
     maxConsecutiveWorkdays: Number(rules.maxConsecutiveWorkdays ?? 6),
     maxCrossMonthRestGapDays: Number(rules.maxCrossMonthRestGapDays ?? 6),
     restBalanceMaxDifference: Number(rules.restBalanceMaxDifference ?? 1),
+    maxDayOffDifference: Number(rules.maxDayOffDifference ?? rules.restBalanceMaxDifference ?? 1),
     shiftBalanceMaxDifference: Number(rules.shiftBalanceMaxDifference ?? 1),
     lateMaxMinutesPerDay: Number(rules.lateMaxMinutesPerDay ?? 9),
     minOvertimeMinutesPerDay: Number(rules.minOvertimeMinutesPerDay ?? 60),
     maxOvertimeMinutesBetweenRestDays: Number(rules.maxOvertimeMinutesBetweenRestDays ?? 720),
     sameDepartmentDailyOtMaxDifferenceMinutes: Number(rules.sameDepartmentDailyOtMaxDifferenceMinutes ?? 30),
     specialGroupMaxHoursPerDayDefault: Number(rules.specialGroupMaxHoursPerDayDefault ?? 7),
+    pnStartFromDay: Number(rules.pnStartFromDay ?? 15),
     protectedDepartmentNames: Array.isArray(rules.protectedDepartmentNames) ? rules.protectedDepartmentNames : ["Ban giám đốc"],
     multiShiftDepartmentNames: Array.isArray(rules.multiShiftDepartmentNames) ? rules.multiShiftDepartmentNames : ["Bảo vệ", "Cửa Hàng", "Nhà Hàng", "Kinh Doanh"],
   };
+}
+
+function assertMonthWritable(month: { status: string; locked?: boolean }) {
+  if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể chỉnh sửa");
+  if (month.locked) throw new Error("Tháng đang bị khóa. Hãy mở khóa trước khi chỉnh sửa.");
 }
 
 function isWorkToken(t: string) {
@@ -62,6 +71,20 @@ function formatTime(mins: number): string {
 
 function getPreviousYearMonth(year: number, month: number) {
   return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+}
+
+function parsePreviousRestDay(value?: string | number | null) {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value === "number" && Number.isFinite(value)) return Math.max(1, Math.floor(value));
+  const raw = String(value).trim();
+  const dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dmy) return Number(dmy[1]);
+  const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (ymd) return Number(ymd[3]);
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) return parsed.getDate();
+  const numeric = Number(raw);
+  return Number.isFinite(numeric) ? Math.max(1, Math.floor(numeric)) : undefined;
 }
 
 function workdayValue(token: string) {
@@ -175,25 +198,108 @@ function enforceMaxStreak(plan: string[], prevTrailingWork: number, maxConsecuti
   }
 }
 
-function placeAnnualLeaveAtRestTail(plan: string[], targetPn: number) {
-  if (targetPn <= 0) return;
-  let existing = plan.filter((token) => token === "PN").length;
-  if (existing >= targetPn) return;
+function isPnTail(plan: string[], index: number) {
+  return plan[index] === "PN" && (index === plan.length - 1 || isWorkToken(plan[index + 1]));
+}
 
-  for (let i = plan.length - 1; i >= 0 && existing < targetPn; i--) {
+function canRemoveRest(plan: string[], index: number, maxConsecutiveWorkdays: number) {
+  let run = 0;
+  for (let i = index - 1; i >= 0 && isWorkToken(plan[i]); i--) run++;
+  for (let i = index + 1; i < plan.length && isWorkToken(plan[i]); i++) run++;
+  return run < maxConsecutiveWorkdays;
+}
+
+function findRestTailCandidate(plan: string[], pnStartFromDay: number) {
+  const start = Math.max(0, pnStartFromDay - 1);
+  let best = -1;
+  let bestLen = -1;
+  let runStart = -1;
+  for (let i = start; i < plan.length; i++) {
     if (plan[i] === "LP" || plan[i] === "B" || plan[i] === "P" || plan[i] === "L") {
-      const nextIsWork = i === plan.length - 1 || isWorkToken(plan[i + 1]);
-      if (nextIsWork) {
-        plan[i] = "PN";
-        existing++;
+      if (runStart < 0) runStart = i;
+      continue;
+    }
+    if (runStart >= 0) {
+      const len = i - runStart;
+      if (len > bestLen || (len === bestLen && i - 1 > best)) {
+        best = i - 1;
+        bestLen = len;
       }
+      runStart = -1;
     }
   }
-  for (let i = plan.length - 1; i >= 0 && existing < targetPn; i--) {
-    if (plan[i] === "LP" || plan[i] === "B" || plan[i] === "P" || plan[i] === "L") {
-      plan[i] = "PN";
-      existing++;
+  if (runStart >= 0) {
+    const len = plan.length - runStart;
+    if (len > bestLen || (len === bestLen && plan.length - 1 > best)) best = plan.length - 1;
+  }
+  if (best >= 0) return best;
+  for (let i = plan.length - 1; i >= 0; i--) {
+    if (plan[i] === "LP" || plan[i] === "B" || plan[i] === "P" || plan[i] === "L") return i;
+  }
+  for (let i = plan.length - 1; i >= start; i--) {
+    if (isFullWorkToken(plan[i])) return i;
+  }
+  return -1;
+}
+
+function normalizeAnnualLeaveAtRestTail(
+  plan: string[],
+  targetPn: number,
+  pnStartFromDay: number,
+  maxConsecutiveWorkdays: number,
+) {
+  const normalizedTarget = Math.max(0, Math.round(targetPn));
+  const pnIndexes = plan.map((token, index) => token === "PN" ? index : -1).filter((index) => index >= 0);
+  let extra = pnIndexes.length - normalizedTarget;
+  for (const index of pnIndexes) {
+    if (extra <= 0) break;
+    if (!isPnTail(plan, index)) {
+      plan[index] = "LP";
+      extra--;
     }
+  }
+  for (const index of pnIndexes) {
+    if (extra <= 0) break;
+    if (plan[index] === "PN") {
+      plan[index] = "LP";
+      extra--;
+    }
+  }
+
+  let existing = plan.filter((token) => token === "PN").length;
+  while (existing < normalizedTarget) {
+    const targetIdx = findRestTailCandidate(plan, pnStartFromDay);
+    if (targetIdx < 0) break;
+    if (plan[targetIdx] === "PN") break;
+    if (targetIdx > 0 && plan[targetIdx - 1] !== "LP" && isFullWorkToken(plan[targetIdx - 1])) {
+      let borrowIdx = -1;
+      for (let i = pnStartFromDay - 2; i >= 0; i--) {
+        if (plan[i] === "LP" && canRemoveRest(plan, i, maxConsecutiveWorkdays)) {
+          borrowIdx = i;
+          break;
+        }
+      }
+      if (borrowIdx >= 0) {
+        plan[borrowIdx] = "X";
+        plan[targetIdx - 1] = "LP";
+      }
+    }
+    plan[targetIdx] = "PN";
+    existing++;
+  }
+}
+
+function restoreWorkdayTarget(plan: string[], targetWorkdays: number, maxConsecutiveWorkdays: number) {
+  while (countWorkdays(plan) < targetWorkdays) {
+    let idx = -1;
+    for (let i = 0; i < plan.length; i++) {
+      if (plan[i] !== "LP" && plan[i] !== "L" && plan[i] !== "B" && plan[i] !== "P") continue;
+      if (!canRemoveRest(plan, i, maxConsecutiveWorkdays)) continue;
+      idx = i;
+      break;
+    }
+    if (idx < 0) break;
+    plan[idx] = "X";
   }
 }
 
@@ -203,7 +309,7 @@ export const allocateRestDaysBatch = mutation({
   handler: async (ctx, args) => {
     const month = await ctx.db.get(args.monthId);
     if (!month) throw new Error("Tháng không tồn tại");
-    if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể phân bổ lại");
+    assertMonthWritable(month);
     const rules = getRules(month);
 
     const allDepts = await ctx.db.query("departments").collect();
@@ -239,11 +345,16 @@ export const allocateRestDaysBatch = mutation({
         }
       } else if (snap.lastDayOffPrevMonth) {
         const prevDays = new Date(prevYm.year, prevYm.month, 0).getDate();
-        prevTrailing = Math.max(0, prevDays - snap.lastDayOffPrevMonth);
+        const parsedRestDay = parsePreviousRestDay(snap.lastDayOffPrevMonth);
+        prevTrailing = parsedRestDay ? Math.max(0, prevDays - parsedRestDay) : 0;
         prevSource = "import_last_rest_day";
       }
 
-      if (!isProtectedDept) {
+      if (targetWorkdays === 0) {
+        for (let i = 0; i < plan.length; i++) {
+          if (isWorkToken(plan[i])) plan[i] = "LP";
+        }
+      } else if (!isProtectedDept) {
         while (countRestDays(plan) < targetRestDays) {
           const idx = chooseBestRestDay(plan, prevTrailing);
           if (idx < 0) break;
@@ -252,14 +363,26 @@ export const allocateRestDaysBatch = mutation({
         enforceMaxStreak(plan, prevTrailing, rules.maxConsecutiveWorkdays);
       }
 
-      placeAnnualLeaveAtRestTail(plan, Math.round(snap.phepNam ?? 0));
+      normalizeAnnualLeaveAtRestTail(
+        plan,
+        Math.round(snap.phepNam ?? 0),
+        rules.pnStartFromDay,
+        rules.maxConsecutiveWorkdays,
+      );
 
       while (countWorkdays(plan) > targetWorkdays) {
         const idx = chooseBestRestDay(plan, prevTrailing);
         if (idx < 0) break;
         plan[idx] = "LP";
       }
+      restoreWorkdayTarget(plan, targetWorkdays, rules.maxConsecutiveWorkdays);
       if (!isProtectedDept) enforceMaxStreak(plan, prevTrailing, rules.maxConsecutiveWorkdays);
+      normalizeAnnualLeaveAtRestTail(
+        plan,
+        Math.round(snap.phepNam ?? 0),
+        rules.pnStartFromDay,
+        rules.maxConsecutiveWorkdays,
+      );
 
       const firstRest = findFirstRestDay(plan);
       const lastRest = findLastRestDay(plan);
@@ -302,7 +425,7 @@ export const assignShiftsBatch = mutation({
   handler: async (ctx, args) => {
     const month = await ctx.db.get(args.monthId);
     if (!month) throw new Error("Tháng không tồn tại");
-    if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể chia ca lại");
+    assertMonthWritable(month);
 
     const schedules = await ctx.db.query("workSchedules").collect();
     const schedByDept = new Map<Id<"departments">, typeof schedules>();
@@ -349,7 +472,7 @@ export const distributeLateOTBatch = mutation({
   handler: async (ctx, args) => {
     const month = await ctx.db.get(args.monthId);
     if (!month) throw new Error("Tháng không tồn tại");
-    if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể phân bổ trễ/OT lại");
+    assertMonthWritable(month);
     const rules = getRules(month);
 
     const schedules = await ctx.db.query("workSchedules").collect();
@@ -417,7 +540,7 @@ export const generateInOutBatch = mutation({
   handler: async (ctx, args) => {
     const month = await ctx.db.get(args.monthId);
     if (!month) throw new Error("Tháng không tồn tại");
-    if (month.status === "finalized") throw new Error("Tháng đã chốt, không thể sinh giờ lại");
+    assertMonthWritable(month);
 
     const schedules = await ctx.db.query("workSchedules").collect();
     const schedMap = new Map(schedules.map(s => [s._id, s]));
@@ -446,6 +569,200 @@ export const generateInOutBatch = mutation({
       }
     }
     return { generated: gen, processed: batch.length, total, hasMore };
+  },
+});
+
+// ═══════ UPSTREAM FIX PASSES (Convex-native) ═══════
+export const fixPnPlacementBatch = mutation({
+  args: { monthId: v.id("months"), offset: v.number(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const rules = getRules(month);
+    const { batch, hasMore, total } = await getActiveSnapshotWindow(ctx, args.monthId, args.offset, args.limit);
+    let fixed = 0;
+    for (const snap of batch) {
+      const entries = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", snap.employeeId))
+        .collect();
+      const sorted = entries.sort((a, b) => a.day - b.day);
+      const plan = sorted.map((entry) => entry.token);
+      const before = plan.join("|");
+      normalizeAnnualLeaveAtRestTail(plan, Math.round(snap.phepNam ?? 0), rules.pnStartFromDay, rules.maxConsecutiveWorkdays);
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i].isManualEdit || sorted[i].token === plan[i]) continue;
+        await ctx.db.patch(sorted[i]._id, { token: plan[i], source: "allocated" });
+        fixed++;
+      }
+      if (before !== plan.join("|")) {
+        await ctx.db.insert("auditLogs", {
+          monthId: args.monthId,
+          employeeId: snap.employeeId,
+          action: "fix_pn_placement",
+          changedAt: Date.now(),
+          oldValue: before,
+          newValue: plan.join("|"),
+        });
+      }
+    }
+    return { processed: batch.length, fixed, total, hasMore };
+  },
+});
+
+export const fixPnCountBatch = mutation({
+  args: { monthId: v.id("months"), offset: v.number(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const rules = getRules(month);
+    const { batch, hasMore, total } = await getActiveSnapshotWindow(ctx, args.monthId, args.offset, args.limit);
+    let fixed = 0;
+    for (const snap of batch) {
+      const entries = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", snap.employeeId))
+        .collect();
+      const sorted = entries.sort((a, b) => a.day - b.day);
+      const plan = sorted.map((entry) => entry.token);
+      normalizeAnnualLeaveAtRestTail(plan, Math.round(snap.phepNam ?? 0), rules.pnStartFromDay, rules.maxConsecutiveWorkdays);
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i].isManualEdit || sorted[i].token === plan[i]) continue;
+        await ctx.db.patch(sorted[i]._id, { token: plan[i], source: "allocated" });
+        fixed++;
+      }
+    }
+    return { processed: batch.length, fixed, total, hasMore };
+  },
+});
+
+export const fixLpAfterPnBatch = mutation({
+  args: { monthId: v.id("months"), offset: v.number(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const { batch, hasMore, total } = await getActiveSnapshotWindow(ctx, args.monthId, args.offset, args.limit);
+    let fixed = 0;
+    for (const snap of batch) {
+      const entries = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", snap.employeeId))
+        .collect();
+      const sorted = entries.sort((a, b) => a.day - b.day);
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const current = sorted[i];
+        const next = sorted[i + 1];
+        if (current.isManualEdit || next.isManualEdit) continue;
+        if (current.token === "PN" && !isWorkToken(next.token)) {
+          await ctx.db.patch(current._id, { token: next.token, source: "allocated" });
+          await ctx.db.patch(next._id, { token: "PN", source: "allocated" });
+          fixed += 2;
+        }
+      }
+    }
+    return { processed: batch.length, fixed, total, hasMore };
+  },
+});
+
+export const fixConsecutiveBatch = mutation({
+  args: { monthId: v.id("months"), offset: v.number(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const rules = getRules(month);
+    const { batch, hasMore, total } = await getActiveSnapshotWindow(ctx, args.monthId, args.offset, args.limit);
+    let fixed = 0;
+    for (const snap of batch) {
+      const entries = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", snap.employeeId))
+        .collect();
+      const sorted = entries.sort((a, b) => a.day - b.day);
+      let streak = 0;
+      for (const entry of sorted) {
+        if (!isWorkToken(entry.token)) {
+          streak = 0;
+          continue;
+        }
+        streak++;
+        if (streak > rules.maxConsecutiveWorkdays && !entry.isManualEdit) {
+          await ctx.db.patch(entry._id, { token: "LP", source: "allocated" });
+          fixed++;
+          streak = 0;
+        }
+      }
+    }
+    return { processed: batch.length, fixed, total, hasMore };
+  },
+});
+
+export const fixRestBalanceBatch = mutation({
+  args: { monthId: v.id("months"), departmentId: v.id("departments"), limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const rules = getRules(month);
+    const snapshots = await ctx.db.query("employeeMonthSnapshots")
+      .withIndex("by_departmentMonthActive", (q) => q.eq("departmentId", args.departmentId).eq("monthId", args.monthId).eq("isActive", true))
+      .take(Math.max(1, Math.min(args.limit ?? 100, 500)));
+    const rows: { snap: typeof snapshots[number]; entries: any[]; rest: number }[] = [];
+    for (const snap of snapshots) {
+      const entries = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", snap.employeeId))
+        .collect();
+      rows.push({ snap, entries: entries.sort((a, b) => a.day - b.day), rest: entries.filter((entry) => !isWorkToken(entry.token)).length });
+    }
+    let fixed = 0;
+    while (rows.length > 1) {
+      rows.sort((a, b) => a.rest - b.rest);
+      const low = rows[0];
+      const high = rows[rows.length - 1];
+      if (high.rest - low.rest <= rules.maxDayOffDifference) break;
+      const highRest = high.entries.find((entry) => !entry.isManualEdit && entry.token === "LP" && canRemoveRest(high.entries.map((e) => e.token), entry.day - 1, rules.maxConsecutiveWorkdays));
+      const lowWork = low.entries.find((entry) => !entry.isManualEdit && isFullWorkToken(entry.token));
+      if (!highRest || !lowWork) break;
+      await ctx.db.patch(highRest._id, { token: "X", source: "allocated" });
+      await ctx.db.patch(lowWork._id, { token: "LP", source: "allocated" });
+      high.rest--;
+      low.rest++;
+      fixed += 2;
+    }
+    return { processed: snapshots.length, fixed, hasMore: snapshots.length === (args.limit ?? 100) };
+  },
+});
+
+export const fixShiftBalanceBatch = mutation({
+  args: { monthId: v.id("months"), day: v.number() },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    const entries = await ctx.db.query("attendanceDayEntries")
+      .withIndex("by_monthDay", (q) => q.eq("monthId", args.monthId).eq("day", args.day))
+      .collect();
+    const snapshots = await Promise.all(entries.map((entry) => ctx.db.query("employeeMonthSnapshots")
+      .withIndex("by_monthEmployee", (q) => q.eq("monthId", args.monthId).eq("employeeId", entry.employeeId))
+      .first()));
+    const byDept = new Map<string, typeof entries>();
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const snap = snapshots[i];
+      if (!snap || !isWorkToken(entry.token) || entry.isManualEdit) continue;
+      const key = String(snap.departmentId);
+      if (!byDept.has(key)) byDept.set(key, []);
+      byDept.get(key)!.push(entry);
+    }
+    let fixed = 0;
+    for (const deptEntries of byDept.values()) {
+      for (let i = 0; i < deptEntries.length; i++) {
+        const shiftType = i % 2 === 0 ? "shift1" : "shift2";
+        if (deptEntries[i].shiftType === shiftType) continue;
+        await ctx.db.patch(deptEntries[i]._id, { shiftType });
+        fixed++;
+      }
+    }
+    return { processed: entries.length, fixed };
   },
 });
 
@@ -582,6 +899,9 @@ export const editEntry = mutation({
   args: { entryId: v.id("attendanceDayEntries"), token: v.optional(v.string()), checkIn: v.optional(v.string()), checkOut: v.optional(v.string()), reason: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const entry = await ctx.db.get(args.entryId); if (!entry) throw new Error("Entry không tồn tại");
+    const month = await ctx.db.get(entry.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
     const patch: Record<string, unknown> = { isManualEdit: true, source: "manual" as const };
     if (args.token !== undefined) patch.token = args.token;
     if (args.checkIn !== undefined) patch.checkIn = args.checkIn;
@@ -596,6 +916,9 @@ export const setEntryLock = mutation({
   handler: async (ctx, args) => {
     const entry = await ctx.db.get(args.entryId);
     if (!entry) throw new Error("Entry không tồn tại");
+    const month = await ctx.db.get(entry.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
     await ctx.db.patch(args.entryId, {
       isManualEdit: args.locked,
       source: args.locked ? "manual" : "allocated",
