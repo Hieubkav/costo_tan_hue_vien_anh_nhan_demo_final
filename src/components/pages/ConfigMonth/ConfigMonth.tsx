@@ -321,7 +321,7 @@ export default function ConfigMonth({ routeMode = 'list', routeId }: { routeMode
           <div className={styles.dividerV} />
 
           <button className={styles.btnAction}
-            onClick={() => router.push('/months/copy')} disabled={loading} title="Sao chép cấu hình từ tháng khác">
+            onClick={() => setShowCopy(true)} disabled={loading} title="Sao chép cấu hình từ tháng khác">
             <IconCopy /><span>Sao Chép Tháng</span>
           </button>
 

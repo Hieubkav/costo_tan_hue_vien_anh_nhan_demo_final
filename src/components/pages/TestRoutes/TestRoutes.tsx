@@ -1,7 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { Id } from '../../../../convex/_generated/dataModel';
 
 type RouteStatus = 'ready' | 'missing-data';
 type Row = {
@@ -16,32 +19,20 @@ type Row = {
 type Month = { id: string; month: string; label?: string };
 type BaseRecord = { id: string; code?: string; name?: string; label?: string };
 
-const API_COLLECTIONS = [
-  { key: 'departments', endpoint: 'departments' },
-  { key: 'shifts', endpoint: 'shifts' },
-  { key: 'leaveTypes', endpoint: 'leave-types' },
-  { key: 'specialGroups', endpoint: 'special-groups' },
-  { key: 'employees', endpoint: 'employees' },
-  { key: 'allocRules', endpoint: 'alloc-rules' },
-] as const;
+function rowsOf(data: unknown): BaseRecord[] {
+  return (Array.isArray(data)
+    ? data
+    : Array.isArray((data as { rows?: unknown[] } | null)?.rows)
+      ? (data as { rows: unknown[] }).rows
+      : []) as BaseRecord[];
+}
 
 function firstId(data: unknown): string | null {
-  const rows = Array.isArray(data)
-    ? data
-    : Array.isArray((data as { data?: unknown[] } | null)?.data)
-      ? (data as { data: unknown[] }).data
-      : [];
-  const first = rows[0] as BaseRecord | undefined;
-  return first?.id ?? null;
+  return rowsOf(data)[0]?.id ?? null;
 }
 
 function labelOf(data: unknown): string {
-  const rows = Array.isArray(data)
-    ? data
-    : Array.isArray((data as { data?: unknown[] } | null)?.data)
-      ? (data as { data: unknown[] }).data
-      : [];
-  const first = rows[0] as BaseRecord | undefined;
+  const first = rowsOf(data)[0];
   return first?.label ?? first?.name ?? first?.code ?? first?.id ?? 'record đầu tiên';
 }
 
@@ -61,38 +52,16 @@ function dynamicRow(module: string, label: string, pattern: string, id: string |
 }
 
 export default function TestRoutes() {
-  const [loading, setLoading] = useState(true);
-  const [month, setMonth] = useState<Month | null>(null);
-  const [ids, setIds] = useState<Record<string, string | null>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    let alive = true;
-
-    async function load() {
-      setLoading(true);
-      try {
-        const months = await fetch('/api/months').then(r => r.json()) as Month[];
-        const firstMonth = Array.isArray(months) ? months[0] ?? null : null;
-        if (!alive) return;
-        setMonth(firstMonth);
-
-        const monthQuery = firstMonth?.id ? `?month=${firstMonth.id}` : '';
-        const results = await Promise.all(API_COLLECTIONS.map(async collection => {
-          const data = await fetch(`/api/${collection.endpoint}${monthQuery}`).then(r => r.json()).catch(() => []);
-          return [collection.key, firstId(data), labelOf(data)] as const;
-        }));
-        if (!alive) return;
-        setIds(Object.fromEntries(results.map(([key, id]) => [key, id])));
-        setNotes(Object.fromEntries(results.map(([key, , label]) => [key, label])));
-      } finally {
-        if (alive) setLoading(false);
-      }
-    }
-
-    void load();
-    return () => { alive = false; };
-  }, []);
+  const months = useQuery(api.apiAdapters.listMonths) as Month[] | undefined;
+  const month = months?.[0] ?? null;
+  const monthId = month?.id as Id<'months'> | undefined;
+  const departments = useQuery(api.apiAdapters.listDepartments, monthId ? { monthId } : 'skip');
+  const shifts = useQuery(api.apiAdapters.listShifts, monthId ? { monthId } : 'skip');
+  const leaveTypes = useQuery(api.apiAdapters.listLeaveTypes, monthId ? { monthId } : 'skip');
+  const specialGroups = useQuery(api.apiAdapters.listSpecialGroups, monthId ? { monthId } : 'skip');
+  const employees = useQuery(api.apiAdapters.listEmployees, monthId ? { monthId, limit: 1 } : 'skip');
+  const allocRules = useQuery(api.apiAdapters.listAllocRules, monthId ? { monthId } : 'skip');
+  const loading = months === undefined || (Boolean(monthId) && [departments, shifts, leaveTypes, specialGroups, employees, allocRules].some(v => v === undefined));
 
   const rows = useMemo<Row[]>(() => {
     const monthNote = month ? `ID thật: ${month.id} (${month.label || month.month})` : 'Chưa có tháng thật';
@@ -102,45 +71,37 @@ export default function TestRoutes() {
       staticRow('Tháng', 'Danh sách tháng', '/months'),
       staticRow('Tháng', 'Tạo tháng', '/months/new'),
       dynamicRow('Tháng', 'Sửa tháng đầu tiên', '/months/[id]/edit', month?.id ?? null, monthNote),
-      staticRow('Tháng', 'Copy tháng', '/months/copy'),
       staticRow('Phòng ban', 'Danh sách phòng ban', '/departments'),
       staticRow('Phòng ban', 'Tạo phòng ban', '/departments/new'),
-      dynamicRow('Phòng ban', 'Sửa phòng ban đầu tiên', '/departments/[id]/edit', ids.departments, notes.departments ?? ''),
-      staticRow('Phòng ban', 'Import phòng ban', '/departments/import'),
+      dynamicRow('Phòng ban', 'Sửa phòng ban đầu tiên', '/departments/[id]/edit', firstId(departments), labelOf(departments)),
       staticRow('Ca làm', 'Danh sách ca', '/shifts'),
       staticRow('Ca làm', 'Tạo ca', '/shifts/new'),
-      dynamicRow('Ca làm', 'Sửa ca đầu tiên', '/shifts/[id]/edit', ids.shifts, notes.shifts ?? ''),
-      staticRow('Ca làm', 'Import ca', '/shifts/import'),
+      dynamicRow('Ca làm', 'Sửa ca đầu tiên', '/shifts/[id]/edit', firstId(shifts), labelOf(shifts)),
       staticRow('Loại nghỉ', 'Danh sách loại nghỉ', '/leave-types'),
       staticRow('Loại nghỉ', 'Tạo loại nghỉ', '/leave-types/new'),
-      dynamicRow('Loại nghỉ', 'Sửa loại nghỉ đầu tiên', '/leave-types/[id]/edit', ids.leaveTypes, notes.leaveTypes ?? ''),
-      staticRow('Loại nghỉ', 'Import loại nghỉ', '/leave-types/import'),
+      dynamicRow('Loại nghỉ', 'Sửa loại nghỉ đầu tiên', '/leave-types/[id]/edit', firstId(leaveTypes), labelOf(leaveTypes)),
       staticRow('Nhóm đặc thù', 'Danh sách nhóm', '/special-groups'),
       staticRow('Nhóm đặc thù', 'Tạo nhóm', '/special-groups/new'),
-      dynamicRow('Nhóm đặc thù', 'Sửa nhóm đầu tiên', '/special-groups/[id]/edit', ids.specialGroups, notes.specialGroups ?? ''),
-      staticRow('Nhóm đặc thù', 'Import nhóm', '/special-groups/import'),
+      dynamicRow('Nhóm đặc thù', 'Sửa nhóm đầu tiên', '/special-groups/[id]/edit', firstId(specialGroups), labelOf(specialGroups)),
       staticRow('Nhân viên', 'Danh sách nhân viên', '/employees'),
       staticRow('Nhân viên', 'Tạo nhân viên', '/employees/new'),
-      dynamicRow('Nhân viên', 'Sửa nhân viên đầu tiên', '/employees/[id]/edit', ids.employees, notes.employees ?? ''),
-      staticRow('Nhân viên', 'Import nhân viên', '/employees/import'),
-      staticRow('Nhân viên', 'Cập nhật hàng loạt', '/employees/bulk-edit'),
+      dynamicRow('Nhân viên', 'Sửa nhân viên đầu tiên', '/employees/[id]/edit', firstId(employees), labelOf(employees)),
       staticRow('Quy tắc', 'Danh sách quy tắc', '/alloc-rules'),
       staticRow('Quy tắc', 'Tạo quy tắc', '/alloc-rules/new'),
-      dynamicRow('Quy tắc', 'Sửa quy tắc đầu tiên', '/alloc-rules/[id]/edit', ids.allocRules, notes.allocRules ?? ''),
-      staticRow('Quy tắc', 'Import quy tắc', '/alloc-rules/import'),
+      dynamicRow('Quy tắc', 'Sửa quy tắc đầu tiên', '/alloc-rules/[id]/edit', firstId(allocRules), labelOf(allocRules)),
       staticRow('Phân bổ', 'Phân bổ tự động', '/auto-alloc'),
       staticRow('Chấm công', 'Bảng chấm công', '/attendance'),
       staticRow('Xuất file', 'Xuất cấu hình', '/exports/config'),
       staticRow('Xuất file', 'Xuất báo cáo chấm công', '/exports/attendance'),
       staticRow('Test', 'Danh sách toàn bộ route', '/test'),
     ];
-  }, [ids, month, notes]);
+  }, [allocRules, departments, employees, leaveTypes, month, shifts, specialGroups]);
 
   return (
     <div style={{ padding: 24 }}>
       <h1 style={{ margin: '0 0 8px', fontSize: 28 }}>Test Routes</h1>
       <p style={{ margin: '0 0 20px', color: '#64748b' }}>
-        {loading ? 'Đang lấy ID đầu tiên từ dữ liệu thật…' : `Đã liệt kê ${rows.length} route.`}
+        {loading ? 'Đang đồng bộ realtime từ Convex…' : `Đã liệt kê ${rows.length} route.`}
       </p>
       <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 12 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
