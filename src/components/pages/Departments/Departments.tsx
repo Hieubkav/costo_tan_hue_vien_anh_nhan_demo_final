@@ -87,8 +87,13 @@ export default function Departments() {
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
-    try { setRows(await (await fetch(`/api/departments?month=${activeMonthId}`)).json()); }
-    catch (e) { setError(String(e)); }
+    try {
+      const res = await fetch(`/api/departments?month=${activeMonthId}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Không tải được phòng ban');
+      setRows(Array.isArray(data) ? data : []);
+    }
+    catch (e) { setRows([]); setError(String(e)); }
     finally { setLoading(false); }
   }, [activeMonthId]);
   useEffect(() => { void load(); }, [load]);

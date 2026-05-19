@@ -12,3 +12,7 @@ export function jsonError(error: unknown, status = 500) {
 export function idFromParams(params: { id: string } | Promise<{ id: string }>) {
   return Promise.resolve(params).then((p) => p.id);
 }
+
+export function optionalConvexId(value: string | null | undefined) {
+  return value && /^[a-z0-9]{32}$/.test(value) ? value : undefined;
+}

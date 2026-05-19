@@ -74,7 +74,11 @@ export default function SpecialGroups() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setRows(await (await fetch(`/api/special-groups?month=${activeMonthId}`)).json()); }
+    try {
+      const res = await fetch(`/api/special-groups?month=${activeMonthId}`);
+      const data = await res.json();
+      setRows(Array.isArray(data) ? data : []);
+    }
     finally { setLoading(false); }
   }, [activeMonthId]);
   useEffect(() => { void load(); }, [load]);
