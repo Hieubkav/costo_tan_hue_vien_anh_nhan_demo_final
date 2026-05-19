@@ -480,7 +480,7 @@ export const upsertAllocRule = mutation({
     const month = await getMonthOrThrow(ctx, args.monthId);
     assertWritable(month);
     const settings = { ...month.settings };
-    const rules = { ...(settings.rules ?? {}) };
+    const rules = { ...settings.rules };
     if (args.paramKey && args.paramValue !== undefined && args.paramValue !== null) rules[args.paramKey] = args.paramValue;
     const rows = Array.isArray(settings.allocRulesRows) ? [...settings.allocRulesRows] : [];
     const id = args.id ?? `rule_${Date.now()}`;
@@ -648,7 +648,7 @@ export const markDistributionStep = mutation({
   args: { monthId: v.id("months"), step: v.number(), done: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const month = await getMonthOrThrow(ctx, args.monthId);
-    await ctx.db.patch(args.monthId, { settings: { ...month.settings, pipeline: { ...(month.settings?.pipeline ?? {}), [`step${args.step}Done`]: args.done ?? true } } });
+    await ctx.db.patch(args.monthId, { settings: { ...month.settings, pipeline: { ...month.settings?.pipeline, [`step${args.step}Done`]: args.done ?? true } } });
     return { ok: true, step: args.step };
   },
 });
@@ -658,7 +658,7 @@ export const invalidateDistributionAfter = mutation({
   handler: async (ctx, args) => {
     const month = await getMonthOrThrow(ctx, args.monthId);
     assertWritable(month);
-    const pipeline = { ...(month.settings?.pipeline ?? {}) };
+    const pipeline = { ...month.settings?.pipeline };
     const reset: number[] = [];
     for (let step = Math.floor(args.afterDisplayStep) + 1; step <= 7; step++) {
       if (pipeline[`step${step}Done`]) reset.push(step);

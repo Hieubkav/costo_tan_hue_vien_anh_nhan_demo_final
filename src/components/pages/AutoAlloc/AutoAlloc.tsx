@@ -149,7 +149,7 @@ export default function AutoAlloc() {
     const r = await fetch(`/api/distribution/step/${step.apiNum}?month=${activeMonthId}&page=${page}&limit=${limit}`);
     if (r.ok) {
       const json: StepPage = await r.json();
-      setStepCache(prev => ({ ...prev, [displayStep]: { ...(prev[displayStep] ?? {}), [cacheKey]: json } }));
+      setStepCache(prev => ({ ...prev, [displayStep]: { ...prev[displayStep], [cacheKey]: json } }));
       setStepData(prev => ({ ...prev, [displayStep]: json }));
       setPageNum(prev => ({ ...prev, [displayStep]: page }));
     }

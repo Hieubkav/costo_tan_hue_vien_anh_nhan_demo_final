@@ -27,6 +27,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "ignore-loader": "^0.1.2",
+    "oxlint": "^1.66.0",
+    "oxlint-tsgolint": "^0.23.0",
     "typescript": "^5"
   }
 }
