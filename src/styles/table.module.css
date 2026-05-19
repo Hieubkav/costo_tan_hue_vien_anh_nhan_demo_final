@@ -123,12 +123,22 @@
   display: flex; align-items: center; justify-content: center;
   z-index: 200; padding: 24px;
 }
+.formPage {
+  background: transparent;
+  display: block;
+  padding: 0 0 18px;
+}
 .formModal {
   background: white; border-radius: 10px;
   width: 100%; max-width: 520px;
   border: 1px solid var(--gray-200);
   box-shadow: var(--shadow-lg); overflow: hidden;
   animation: slideUp 0.2s ease;
+}
+.formPageModal {
+  max-width: 760px;
+  box-shadow: var(--shadow-sm);
+  animation: none;
 }
 .formModalWide { max-width: 680px; }
 @keyframes slideUp {

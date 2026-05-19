@@ -158,6 +158,11 @@
   z-index: 200;
   padding: 24px;
 }
+.formPage {
+  background: transparent;
+  display: block;
+  padding: 0 0 18px;
+}
 
 /* ── Form modal ──────────────────────────────────── */
 .formModal {
@@ -168,6 +173,11 @@
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   animation: slideUp 0.2s ease;
+}
+.formPageModal {
+  max-width: 760px;
+  box-shadow: var(--shadow-sm);
+  animation: none;
 }
 
 @keyframes slideUp {

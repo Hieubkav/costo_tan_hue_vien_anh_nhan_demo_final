@@ -254,8 +254,8 @@ export default function Departments({ routeMode = 'list', routeId }: { routeMode
       </div>
 
       {showForm && (
-        <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
-          <div className={s.formModal}>
+        <div className={routeMode === 'list' ? s.formOverlay : s.formPage} onClick={e => routeMode === 'list' && e.target === e.currentTarget && closeForm()}>
+          <div className={`${s.formModal} ${routeMode === 'list' ? '' : s.formPageModal}`}>
             <div className={s.formHeader}>
               <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa phòng ban' : 'Thêm phòng ban'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>

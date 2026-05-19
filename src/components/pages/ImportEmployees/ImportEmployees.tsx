@@ -503,8 +503,8 @@ export default function ImportEmployees({ routeMode = 'list', routeId }: { route
 
       {/* Form modal */}
       {showForm && (
-        <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
-          <div className={s.formModal} style={{ maxWidth: 680 }}>
+        <div className={routeMode === 'list' ? s.formOverlay : s.formPage} onClick={e => routeMode === 'list' && e.target === e.currentTarget && closeForm()}>
+          <div className={`${s.formModal} ${routeMode === 'list' ? '' : s.formPageModal}`} style={{ maxWidth: 680 }}>
             <div className={s.formHeader}>
               <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa nhân viên' : 'Thêm nhân viên'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>

@@ -284,8 +284,8 @@ export default function Shifts({ routeMode = 'list', routeId }: { routeMode?: Ro
 
       {/* ── Form modal ── */}
       {showForm && (
-        <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
-          <div className={`${s.formModal} ${ss.formWide}`}>
+        <div className={routeMode === 'list' ? s.formOverlay : s.formPage} onClick={e => routeMode === 'list' && e.target === e.currentTarget && closeForm()}>
+          <div className={`${s.formModal} ${ss.formWide} ${routeMode === 'list' ? '' : s.formPageModal}`}>
             <div className={s.formHeader}>
               <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa ca làm việc' : 'Thêm ca làm việc'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>

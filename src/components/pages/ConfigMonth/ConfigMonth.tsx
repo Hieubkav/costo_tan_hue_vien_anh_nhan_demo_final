@@ -386,8 +386,8 @@ export default function ConfigMonth({ routeMode = 'list', routeId }: { routeMode
 
       {/* ── Add/Edit form modal ── */}
       {showForm && (
-        <div className={styles.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
-          <div className={styles.formModal}>
+        <div className={routeMode === 'list' ? styles.formOverlay : styles.formPage} onClick={e => routeMode === 'list' && e.target === e.currentTarget && closeForm()}>
+          <div className={`${styles.formModal} ${routeMode === 'list' ? '' : styles.formPageModal}`}>
             <div className={styles.formHeader}>
               <h2 className={styles.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Chỉnh sửa tháng' : 'Thêm tháng mới'}</h2>
               <button className={styles.formClose} onClick={closeForm}>✕</button>

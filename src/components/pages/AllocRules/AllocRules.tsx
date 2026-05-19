@@ -201,8 +201,8 @@ export default function AllocRules({ routeMode = 'list', routeId }: { routeMode?
 
       {/* ── Form Modal ── */}
       {showForm && (
-        <div className={s.formOverlay} onClick={e => e.target === e.currentTarget && closeForm()}>
-          <div className={s.formModal}>
+        <div className={routeMode === 'list' ? s.formOverlay : s.formPage} onClick={e => routeMode === 'list' && e.target === e.currentTarget && closeForm()}>
+          <div className={`${s.formModal} ${routeMode === 'list' ? '' : s.formPageModal}`}>
             <div className={s.formHeader}>
               <h2 className={s.formTitle}>{editId ? <Edit3 size={18} /> : <Plus size={18} />}{editId ? 'Sửa quy tắc' : 'Thêm quy tắc'}</h2>
               <button className={s.formClose} onClick={closeForm}>✕</button>
