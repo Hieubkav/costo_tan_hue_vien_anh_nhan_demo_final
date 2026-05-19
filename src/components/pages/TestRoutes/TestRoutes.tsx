@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 
 type RouteStatus = 'ready' | 'missing-data';
 type Row = {
@@ -145,7 +146,7 @@ export default function TestRoutes() {
         <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
           <thead>
             <tr style={{ background: '#f8fafc' }}>
-              {['Module', 'Route', 'Pattern', 'URL test', 'Nguồn dữ liệu'].map(header => (
+              {['Module', 'Route', 'Pattern', 'URL test', 'Mở tab mới', 'Nguồn dữ liệu'].map(header => (
                 <th key={header} style={{ padding: 12, textAlign: 'left', fontSize: 13, color: '#475569', borderBottom: '1px solid #e5e7eb' }}>{header}</th>
               ))}
             </tr>
@@ -158,6 +159,30 @@ export default function TestRoutes() {
                 <td style={{ padding: 12, fontFamily: 'monospace', color: '#475569' }}>{row.pattern}</td>
                 <td style={{ padding: 12 }}>
                   {row.status === 'ready' ? <Link href={row.href}>{row.href}</Link> : <span style={{ color: '#dc2626' }}>{row.href}</span>}
+                </td>
+                <td style={{ padding: 12 }}>
+                  {row.status === 'ready' ? (
+                    <a
+                      href={row.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        background: '#2563eb',
+                        color: '#fff',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <ExternalLink size={16} strokeWidth={2.2} />
+                    </a>
+                  ) : (
+                    <span style={{ color: '#94a3b8' }}>Không có dữ liệu</span>
+                  )}
                 </td>
                 <td style={{ padding: 12, color: row.status === 'ready' ? '#64748b' : '#dc2626' }}>{row.note}</td>
               </tr>
