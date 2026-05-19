@@ -8,9 +8,9 @@
  * @module
  */
 
+import type * as apiAdapters from "../apiAdapters.js";
 import type * as attendance from "../attendance.js";
 import type * as departments from "../departments.js";
-import type * as duckdbMigration from "../duckdbMigration.js";
 import type * as employees from "../employees.js";
 import type * as imports from "../imports.js";
 import type * as months from "../months.js";
@@ -26,9 +26,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  apiAdapters: typeof apiAdapters;
   attendance: typeof attendance;
   departments: typeof departments;
-  duckdbMigration: typeof duckdbMigration;
   employees: typeof employees;
   imports: typeof imports;
   months: typeof months;

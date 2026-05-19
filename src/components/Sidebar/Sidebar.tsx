@@ -40,6 +40,7 @@ interface NavGroup {
 const MODULE0: NavItem[] = [
   { key: 'dashboard', icon: Table2, label: 'Tổng Quan' },
   { key: 'config-month', icon: CalendarDays, label: 'Tháng Phân Bổ' },
+  { key: 'user-management', icon: UserRound, label: 'Tài Khoản' },
 ];
 
 /* ── Module I – Cấu hình ───────────────────────── */

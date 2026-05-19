@@ -26,6 +26,7 @@ interface AppState {
   activeMonthId: string;
   /** Nhãn hiển thị của tháng đang chọn (vd: "01/2026") */
   activeMonthLabel: string;
+  activeMonthLocked: boolean;
 
   setCurrentMonth: (m: string) => void;
   setCurrentPage: (p: PageKey) => void;
@@ -37,7 +38,7 @@ interface AppState {
   /** Gọi sau khi thêm/xóa tháng trong ConfigMonth */
   refreshMonthList: () => void;
   /** Đặt tháng đang active để Module I lọc dữ liệu */
-  setActiveMonth: (id: string, label: string) => void;
+  setActiveMonth: (id: string, label: string, locked?: boolean) => void;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -56,19 +57,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // activeMonth: tháng được chọn trong màn hình "Tháng Phân Bổ" để Module I lọc dữ liệu
   const [activeMonthId, setActiveMonthId] = useState(DEFAULT_MONTH_ID);
   const [activeMonthLabel, setActiveMonthLabel] = useState('01/2026');
+  const [activeMonthLocked, setActiveMonthLocked] = useState(false);
 
   const toggleSidebar = () => setSidebarCollapsed(p => !p);
   const refreshMonthList = () => setMonthListVersion(v => v + 1);
-  const setActiveMonth = (id: string, label: string) => {
+  const setActiveMonth = (id: string, label: string, locked = false) => {
     setActiveMonthId(id);
     setActiveMonthLabel(label);
+    setActiveMonthLocked(locked);
   };
 
   return (
     <AppContext.Provider value={{
       currentMonth, currentPage, departments, shifts, leaveTypes,
       specialGroups, employees, allocRules, sidebarCollapsed, monthListVersion,
-      activeMonthId, activeMonthLabel,
+      activeMonthId, activeMonthLabel, activeMonthLocked,
       setCurrentMonth, setCurrentPage, setDepartments, setShifts,
       setEmployees, setAllocRules, toggleSidebar, refreshMonthList, setActiveMonth,
     }}>

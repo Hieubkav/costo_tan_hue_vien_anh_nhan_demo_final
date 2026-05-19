@@ -1,64 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getConn } from '@/lib/db';
-import { markStepDone, DAY_COLS } from '@/lib/stepHelpers';
+import { api, getConvexClient, jsonError, paged, parsePage } from '@/lib/apiRouteHelpers';
 export const runtime = 'nodejs';
-
-// GET — bảng editable: workdays, phep_nam, day_1..31
-export async function GET(req: NextRequest) {
-  const monthId = new URL(req.url).searchParams.get('month') ?? '';
-  const conn = await getConn();
-  try {
-    const rows = await conn.all<Record<string, string>>(
-      `SELECT e.id, e.code, e.name, d.name AS deptName,
-              e.workdays, e.overtime_hours AS overtimeHours,
-              e.late_minutes AS lateMinutes, e.phep_nam AS phepNam,
-              ${DAY_COLS.map(c => `e.${c}`).join(', ')}
-       FROM employees e
-       LEFT JOIN departments d ON e.department_id = d.id
-       WHERE e.month_id = ? AND e.active = TRUE
-       ORDER BY e.code LIMIT 100`, monthId
-    );
-    await conn.close();
-    return NextResponse.json(rows.map(r => ({
-      id: r.id, code: r.code, name: r.name, deptName: r.deptName ?? '',
-      workdays: r.workdays ?? '', overtimeHours: r.overtimeHours ?? '',
-      lateMinutes: r.lateMinutes ?? '', phepNam: r.phepNam ?? '',
-      days: DAY_COLS.map(c => r[c] ?? ''),
-    })));
-  } catch (e) {
-    await conn.close();
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+const STEP: number = 3;
+async function runBatch(monthId: string) {
+  const client = getConvexClient();
+  let offset = 0, processed = 0, changed = 0, hasMore = true;
+  while (hasMore) {
+    const args = { monthId: monthId as any, offset, limit: 50 };
+    const r: any = STEP === 1 ? await client.mutation(api.attendance.allocateRestDaysBatch, args)
+      : STEP === 4 ? await client.mutation(api.attendance.assignShiftsBatch, args)
+      : STEP === 5 ? await client.mutation(api.attendance.distributeLateOTBatch, args)
+      : STEP === 6 ? await client.mutation(api.attendance.generateInOutBatch, args)
+      : { processed: 0, hasMore: false };
+    processed += Number(r.processed ?? 0); changed += Number(r.created ?? r.assigned ?? r.lateDistributed ?? r.generated ?? 0);
+    hasMore = Boolean(r.hasMore); offset += 50;
   }
+  await client.mutation(api.apiAdapters.markDistributionStep, { monthId: monthId as any, step: STEP, done: true });
+  return { ok: true, step: STEP, processed, changed };
 }
-
-// POST — lưu chỉnh sửa: [{id, workdays, phepNam, days[]}]
-export async function POST(req: NextRequest) {
-  const { monthId, edits } = await req.json() as {
-    monthId: string;
-    edits: { id: string; workdays?: string; phepNam?: string; overtimeHours?: string; lateMinutes?: string; days?: string[] }[]
-  };
-  if (!monthId || !edits?.length) return NextResponse.json({ ok: true, saved: 0 });
-  const conn = await getConn();
-  try {
-    for (const edit of edits) {
-      const setClauses: string[] = [];
-      const vals: unknown[] = [];
-      if (edit.workdays    !== undefined) { setClauses.push('workdays=?');                vals.push(edit.workdays); }
-      if (edit.phepNam     !== undefined) { setClauses.push('phep_nam=?');                vals.push(edit.phepNam); }
-      if (edit.overtimeHours !== undefined) { setClauses.push('overtime_hours=?');        vals.push(edit.overtimeHours); }
-      if (edit.lateMinutes !== undefined) { setClauses.push('late_minutes=?');            vals.push(edit.lateMinutes); }
-      if (edit.days?.length) {
-        edit.days.forEach((v, i) => { setClauses.push(`day_${i + 1}=?`); vals.push(v); });
-      }
-      if (setClauses.length === 0) continue;
-      vals.push(edit.id);
-      await conn.run(`UPDATE employees SET ${setClauses.join(',')} WHERE id=?`, ...vals);
-    }
-    await markStepDone(monthId, 3);
-    await conn.close();
-    return NextResponse.json({ ok: true, saved: edits.length });
-  } catch (e) {
-    await conn.close();
-    return NextResponse.json({ error: String(e) }, { status: 500 });
-  }
-}
+export async function POST(req: NextRequest) { try { const { monthId } = await req.json(); if (!monthId) return NextResponse.json({ error: 'Thiếu monthId' }, { status: 400 }); if (STEP === 2 || STEP === 3) { await getConvexClient().mutation(api.apiAdapters.markDistributionStep, { monthId: monthId as any, step: STEP, done: true }); return NextResponse.json({ ok: true, step: STEP }); } return NextResponse.json(await runBatch(monthId)); } catch (e) { return jsonError(e); } }
+export async function GET(req: NextRequest) { try { const url = new URL(req.url); const monthId = url.searchParams.get('month'); if (!monthId) return NextResponse.json({ error: 'Thiếu month' }, { status: 400 }); const { page, limit, offset } = parsePage(url); const r = await getConvexClient().query(api.apiAdapters.getDistributionStep, { monthId: monthId as any, step: STEP, offset, limit }); return NextResponse.json(paged(r.data, r.total, page, limit)); } catch (e) { return jsonError(e); } }

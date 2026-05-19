@@ -1,53 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getConn } from '@/lib/db';
-import { markStepDone, DAY_COLS } from '@/lib/stepHelpers';
-import { parsePage, buildPagedResponse } from '@/lib/paginate';
+import { api, getConvexClient, jsonError, paged, parsePage } from '@/lib/apiRouteHelpers';
 export const runtime = 'nodejs';
-
-// GET — dữ liệu import theo trang
-export async function GET(req: NextRequest) {
-  const url     = new URL(req.url);
-  const monthId = url.searchParams.get('month') ?? '';
-  const { page, limit, offset } = parsePage(url);
-  const conn = await getConn();
-  try {
-    const [{ total }] = await conn.all<{ total: number }>(
-      `SELECT COUNT(*) AS total FROM employees WHERE month_id = ? AND active = TRUE`, monthId
-    );
-    const empPage = await conn.all<Record<string, string>>(
-      `SELECT e.id, e.code, e.name, d.name AS deptName,
-              e.special_group AS specialGroup,
-              e.ngay_nghi_cuoi_thang_truoc AS ngayNghiCuoiThangTruoc,
-              e.workdays, e.overtime_hours AS overtimeHours,
-              e.late_minutes AS lateMinutes, e.phep_nam AS phepNam,
-              ${DAY_COLS.map(c => `e.${c}`).join(', ')}
-       FROM employees e
-       LEFT JOIN departments d ON e.department_id = d.id
-       WHERE e.month_id = ? AND e.active = TRUE
-       ORDER BY e.code LIMIT ? OFFSET ?`, monthId, limit, offset
-    );
-
-    const data = empPage.map(emp => ({
-      id: emp.id, code: emp.code, name: emp.name,
-      deptName: emp.deptName ?? '',
-      specialGroup: emp.specialGroup ?? '',
-      ngayNghiCuoiThangTruoc: emp.ngayNghiCuoiThangTruoc ?? '',
-      workdays: emp.workdays, overtimeHours: emp.overtimeHours,
-      lateMinutes: emp.lateMinutes, phepNam: emp.phepNam,
-      days: DAY_COLS.map((c, i) => ({ day: i + 1, symbol: (emp[c] ?? '').trim() })),
-    }));
-
-    await conn.close();
-    return NextResponse.json(buildPagedResponse(data, Number(total), page, limit));
-  } catch (e) {
-    await conn.close();
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+const STEP: number = 2;
+async function runBatch(monthId: string) {
+  const client = getConvexClient();
+  let offset = 0, processed = 0, changed = 0, hasMore = true;
+  while (hasMore) {
+    const args = { monthId: monthId as any, offset, limit: 50 };
+    const r: any = STEP === 1 ? await client.mutation(api.attendance.allocateRestDaysBatch, args)
+      : STEP === 4 ? await client.mutation(api.attendance.assignShiftsBatch, args)
+      : STEP === 5 ? await client.mutation(api.attendance.distributeLateOTBatch, args)
+      : STEP === 6 ? await client.mutation(api.attendance.generateInOutBatch, args)
+      : { processed: 0, hasMore: false };
+    processed += Number(r.processed ?? 0); changed += Number(r.created ?? r.assigned ?? r.lateDistributed ?? r.generated ?? 0);
+    hasMore = Boolean(r.hasMore); offset += 50;
   }
+  await client.mutation(api.apiAdapters.markDistributionStep, { monthId: monthId as any, step: STEP, done: true });
+  return { ok: true, step: STEP, processed, changed };
 }
-
-// POST — đánh dấu step 2 done (người dùng đã xem và xác nhận)
-export async function POST(req: NextRequest) {
-  const { monthId } = await req.json();
-  await markStepDone(monthId, 2);
-  return NextResponse.json({ ok: true, step: 2 });
-}
+export async function POST(req: NextRequest) { try { const { monthId } = await req.json(); if (!monthId) return NextResponse.json({ error: 'Thiếu monthId' }, { status: 400 }); if (STEP === 2 || STEP === 3) { await getConvexClient().mutation(api.apiAdapters.markDistributionStep, { monthId: monthId as any, step: STEP, done: true }); return NextResponse.json({ ok: true, step: STEP }); } return NextResponse.json(await runBatch(monthId)); } catch (e) { return jsonError(e); } }
+export async function GET(req: NextRequest) { try { const url = new URL(req.url); const monthId = url.searchParams.get('month'); if (!monthId) return NextResponse.json({ error: 'Thiếu month' }, { status: 400 }); const { page, limit, offset } = parsePage(url); const r = await getConvexClient().query(api.apiAdapters.getDistributionStep, { monthId: monthId as any, step: STEP, offset, limit }); return NextResponse.json(paged(r.data, r.total, page, limit)); } catch (e) { return jsonError(e); } }

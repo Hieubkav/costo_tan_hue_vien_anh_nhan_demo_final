@@ -23,6 +23,7 @@ interface MonthOption {
   id: string;
   month: string;
   label: string;
+  locked?: boolean;
 }
 
 export default function Topbar() {
@@ -40,9 +41,9 @@ export default function Topbar() {
     setLoadingMonths(true);
     fetch('/api/months')
       .then(r => r.json())
-      .then((data: { id: string; month: string; label?: string }[]) => {
+      .then((data: { id: string; month: string; label?: string; locked?: boolean }[]) => {
         const list = data
-          .map(d => ({ id: d.id, month: d.month, label: d.label ?? '' }))
+          .map(d => ({ id: d.id, month: d.month, label: d.label ?? '', locked: Boolean(d.locked) }))
           .sort((a, b) => {
             const [ma, ya] = a.month.split('/').map(Number);
             const [mb, yb] = b.month.split('/').map(Number);
@@ -55,11 +56,11 @@ export default function Topbar() {
         if (list.length > 0 && !monthCodes.includes(currentMonth)) {
           const first = list[0];
           setCurrentMonth(first.month);
-          setActiveMonth(first.id, first.month);
+          setActiveMonth(first.id, first.month, first.locked);
         } else if (list.length > 0) {
           // Sync activeMonthId với tháng hiện tại khi load lần đầu
           const current = list.find(m => m.month === currentMonth);
-          if (current) setActiveMonth(current.id, current.month);
+          if (current) setActiveMonth(current.id, current.month, current.locked);
         }
       })
       .catch(() => setMonths([]))
@@ -81,7 +82,7 @@ export default function Topbar() {
   const handleMonthChange = (monthCode: string) => {
     setCurrentMonth(monthCode);
     const found = months.find(m => m.month === monthCode);
-    if (found) setActiveMonth(found.id, found.month);
+    if (found) setActiveMonth(found.id, found.month, found.locked);
   };
 
   return (

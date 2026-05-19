@@ -1,33 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getConn } from '@/lib/db';
+import { api, getConvexClient, idFromParams, jsonError } from '@/lib/apiRouteHelpers';
 export const runtime = 'nodejs';
-
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
-    const { id } = await params;
-    const b = await req.json();
-    const conn = await getConn();
-    await conn.run(`
-      UPDATE shifts SET
-        name=?, department_id=?, is_default=?, shift_type=?,
-        window_start=?, clock_in=?, clock_out=?, window_end=?,
-        late_minutes=?, ot_threshold=?, ot_calc=?, note=?
-      WHERE id=?
-    `, b.name, b.departmentId ?? null, b.isDefault ?? false, b.shiftType ?? 'Ca 1',
-       b.windowStart ?? '', b.clockIn, b.clockOut, b.windowEnd ?? '',
-       b.lateMinutes ?? 0, b.otThreshold ?? 0, b.otCalc ?? 'Tính từ giờ ra (công)',
-       b.note ?? '', id);
-    await conn.close();
-    return NextResponse.json({ ok: true });
-  } catch (e) { console.error(e); return NextResponse.json({ error: 'DB error' }, { status: 500 }); }
-}
-
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
-    const { id } = await params;
-    const conn = await getConn();
-    await conn.run(`DELETE FROM shifts WHERE id=?`, id);
-    await conn.close();
-    return NextResponse.json({ ok: true });
-  } catch (e) { console.error(e); return NextResponse.json({ error: 'DB error' }, { status: 500 }); }
-}
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) { try { const id = await idFromParams(params); const b = await req.json(); return NextResponse.json(await getConvexClient().mutation(api.apiAdapters.upsertShift, { id: id as any, name: b.name, departmentId: b.departmentId || undefined, isDefault: b.isDefault, shiftType: b.shiftType, windowStart: b.windowStart, clockIn: b.clockIn, clockOut: b.clockOut, windowEnd: b.windowEnd, lateMinutes: Number(b.lateMinutes ?? 0), otThreshold: Number(b.otThreshold ?? 0), otCalc: b.otCalc })); } catch (e) { return jsonError(e); } }
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) { try { const id = await idFromParams(params); return NextResponse.json(await getConvexClient().mutation(api.apiAdapters.deleteShift, { id: id as any })); } catch (e) { return jsonError(e); } }

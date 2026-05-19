@@ -466,7 +466,7 @@ export default function ConfigMonth() {
         {loading ? (
           <div className={styles.loadingState}>
             <span className={styles.spinner} />
-            <span>Đang tải dữ liệu từ DuckDB…</span>
+            <span>Đang tải dữ liệu từ Convex…</span>
           </div>
         ) : entries.length === 0 ? (
           <div className={styles.empty}>

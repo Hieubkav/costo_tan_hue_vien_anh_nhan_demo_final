@@ -1,0 +1,5 @@
+import { NextRequest } from 'next/server';
+import * as XLSX from 'xlsx';
+import { api, getConvexClient } from '@/lib/apiRouteHelpers';
+export const runtime = 'nodejs';
+export async function GET(req: NextRequest) { const monthId = new URL(req.url).searchParams.get('month') || ''; const wb = XLSX.utils.book_new(); for (const step of [2,1,4,5,6,7]) { const r = monthId ? await getConvexClient().query(api.apiAdapters.getDistributionStep, { monthId: monthId as any, step, offset: 0, limit: 999999 }) : { data: [] }; XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((r.data as any[]) ?? []), `Step${step}`); } const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }); return new Response(buf, { headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="all-steps.xlsx"' } }); }

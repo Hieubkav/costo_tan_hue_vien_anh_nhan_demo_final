@@ -911,6 +911,46 @@ export const editEntry = mutation({
   },
 });
 
+export const editEntriesByCodeDay = mutation({
+  args: {
+    monthId: v.id("months"),
+    changes: v.array(v.object({
+      empCode: v.string(),
+      day: v.number(),
+      dayType: v.string(),
+    })),
+    reason: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const month = await ctx.db.get(args.monthId);
+    if (!month) throw new Error("Tháng không tồn tại");
+    assertMonthWritable(month);
+    let updated = 0;
+    for (const change of args.changes) {
+      const emp = await ctx.db.query("employees").withIndex("by_code", (q) => q.eq("code", change.empCode)).first();
+      if (!emp) continue;
+      const entry = await ctx.db.query("attendanceDayEntries")
+        .withIndex("by_monthEmployeeDay", (q) => q.eq("monthId", args.monthId).eq("employeeId", emp._id).eq("day", change.day))
+        .first();
+      if (!entry) continue;
+      await ctx.db.patch(entry._id, { token: change.dayType, isManualEdit: true, source: "manual" });
+      await ctx.db.insert("auditLogs", {
+        monthId: args.monthId,
+        employeeId: emp._id,
+        day: change.day,
+        action: "manual_edit",
+        fieldChanged: "token",
+        oldValue: entry.token,
+        newValue: change.dayType,
+        changedAt: Date.now(),
+        reason: args.reason,
+      });
+      updated++;
+    }
+    return { ok: true, updated };
+  },
+});
+
 export const setEntryLock = mutation({
   args: { entryId: v.id("attendanceDayEntries"), locked: v.boolean(), reason: v.optional(v.string()) },
   handler: async (ctx, args) => {

@@ -1,0 +1,4 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { api, getConvexClient, jsonError } from '@/lib/apiRouteHelpers';
+export const runtime = 'nodejs';
+export async function POST(req: NextRequest) { try { const b = await req.json(); const days = b.day ? [Number(b.day)] : Array.from({ length: 31 }, (_, i) => i + 1); let fixed = 0, processed = 0; for (const day of days) { const r: any = await getConvexClient().mutation(api.attendance.fixShiftBalanceBatch, { monthId: b.monthId as any, day }); fixed += Number(r.fixed ?? 0); processed += Number(r.processed ?? 0); } return NextResponse.json({ ok: true, processed, fixed }); } catch (e) { return jsonError(e); } }

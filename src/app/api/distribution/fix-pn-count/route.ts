@@ -1,0 +1,4 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { api, getConvexClient, jsonError } from '@/lib/apiRouteHelpers';
+export const runtime = 'nodejs';
+export async function POST(req: NextRequest) { try { const b = await req.json(); const monthId = b.monthId as any; let offset = 0, fixed = 0, processed = 0, hasMore = true; while (hasMore) { const r: any = await getConvexClient().mutation(api.attendance.fixPnCountBatch, { monthId, offset, limit: 50 }); fixed += Number(r.fixed ?? 0); processed += Number(r.processed ?? 0); hasMore = Boolean(r.hasMore); offset += 50; } return NextResponse.json({ ok: true, processed, fixed }); } catch (e) { return jsonError(e); } }
