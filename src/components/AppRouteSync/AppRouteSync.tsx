@@ -13,10 +13,8 @@ const ROUTE_PAGE_KEYS: { prefix: string; key: PageKey }[] = [
   { prefix: '/special-groups', key: 'special-groups' },
   { prefix: '/employees', key: 'import-employees' },
   { prefix: '/alloc-rules', key: 'alloc-rules' },
-  { prefix: '/exports/config', key: 'export-config' },
   { prefix: '/auto-alloc', key: 'auto-alloc' },
   { prefix: '/attendance', key: 'attendance-grid' },
-  { prefix: '/exports/attendance', key: 'export-attendance' },
   { prefix: '/users', key: 'user-management' },
   { prefix: '/test', key: 'dashboard' },
 ];

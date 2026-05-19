@@ -54,14 +54,14 @@ const MODULE1: NavItem[] = [
   { key: 'special-groups',   href: '/special-groups', icon: UsersRound, label: 'Nhóm Đặc Thù' },
   { key: 'import-employees', href: '/employees', icon: Upload, label: 'Nhân Viên' },
   { key: 'alloc-rules',      href: '/alloc-rules', icon: Settings, label: 'Quy Tắc Phân Bổ' },
-  { key: 'export-config',    href: '/exports/config', icon: Download, label: 'Xuất Cấu Hình' },
+  { key: 'export-config',    href: '/departments', icon: Download, label: 'Xuất Cấu Hình' },
 ];
 
 /* ── Module II – Phân bổ chấm công ────────────── */
 const MODULE2: NavItem[] = [
   { key: 'auto-alloc',        href: '/auto-alloc', icon: Bot, label: 'Phân Bổ Tự Động' },
   { key: 'attendance-grid',   href: '/attendance', icon: Table2, label: 'Bảng Chấm Công', badge: 'Mới' },
-  { key: 'export-attendance', href: '/exports/attendance', icon: FileSpreadsheet, label: 'Xuất Báo Cáo' },
+  { key: 'export-attendance', href: '/attendance', icon: FileSpreadsheet, label: 'Xuất Báo Cáo' },
 ];
 
 const GROUPS: NavGroup[] = [

@@ -91,8 +91,6 @@ export default function TestRoutes() {
       dynamicRow('Quy tắc', 'Sửa quy tắc đầu tiên', '/alloc-rules/[id]/edit', firstId(allocRules), labelOf(allocRules)),
       staticRow('Phân bổ', 'Phân bổ tự động', '/auto-alloc'),
       staticRow('Chấm công', 'Bảng chấm công', '/attendance'),
-      staticRow('Xuất file', 'Xuất cấu hình', '/exports/config'),
-      staticRow('Xuất file', 'Xuất báo cáo chấm công', '/exports/attendance'),
       staticRow('Test', 'Danh sách toàn bộ route', '/test'),
     ];
   }, [allocRules, departments, employees, leaveTypes, month, shifts, specialGroups]);
