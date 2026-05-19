@@ -81,6 +81,10 @@
   line-height: 1.6;
 }
 
+.copyModal {
+  max-width: 640px;
+}
+
 .btnClearAll {
   font-size: 12px;
   font-weight: 600;

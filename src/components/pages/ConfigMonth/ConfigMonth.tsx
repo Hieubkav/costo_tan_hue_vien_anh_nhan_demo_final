@@ -342,7 +342,7 @@ export default function ConfigMonth({ routeMode = 'list', routeId }: { routeMode
       {/* ── Copy modal ── */}
       {showCopy && (
         <div className={styles.formOverlay} onClick={e => e.target === e.currentTarget && closeCopy()}>
-          <div className={styles.formModal}>
+          <div className={`${styles.formModal} ${styles.copyModal}`}>
             <div className={styles.formHeader}>
               <h2 className={styles.formTitle}><ClipboardList size={18} /> Sao Chép Tháng</h2>
               <button className={styles.formClose} onClick={closeCopy}>✕</button>
