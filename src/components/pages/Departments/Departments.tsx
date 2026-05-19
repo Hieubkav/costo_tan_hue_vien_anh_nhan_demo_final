@@ -145,12 +145,6 @@ export default function Departments({ routeMode = 'list', routeId }: { routeMode
     setShowForm(false); setEditId(null); setForm(BLANK);
   }, [routeMode, routeId, rows]);
 
-  const fillEditForm = (r: Dept) => {
-    setForm({ code: r.code, name: r.name, parentId: r.parentId ?? '', note: r.note });
-    setEditId(r.id);
-    setShowForm(true);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form.code || !form.name) return;
     setSaving(true);
