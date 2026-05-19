@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh, IconToggle } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
@@ -24,6 +25,7 @@ type Filters = { code: string; name: string; parentName: string; active: '' | 't
 type SortKey = 'code' | 'name' | 'parentName' | 'active' | 'note';
 type SortDir = 'asc' | 'desc';
 const BLANK = { code: '', name: '', parentId: '', note: '' };
+type RouteMode = 'list' | 'create' | 'edit';
 
 function ColFilter({ value, placeholder, onChange }: { value: string; placeholder: string; onChange: (v: string) => void }) {
   return (
@@ -61,7 +63,8 @@ function SortTh({
   );
 }
 
-export default function Departments() {
+export default function Departments({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows] = useState<Dept[]>([]);;
   const [loading, setLoading] = useState(true);
@@ -117,13 +120,36 @@ export default function Departments() {
   }, [rows, col, sortKey, sortDir]);
 
   const clearFilters = () => setCol({ code: '', name: '', parentName: '', active: '', note: '' });
-  const openCreate = () => { setForm(BLANK); setEditId(null); setShowForm(true); };
+  const openCreate = () => router.push('/departments/new');
   const openEdit = (r: Dept) => {
+    router.push(`/departments/${r.id}/edit`);
+  };
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK);
+    if (routeMode !== 'list') router.push('/departments');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (!row) return;
+      setForm({ code: row.code, name: row.name, parentId: row.parentId ?? '', note: row.note });
+      setEditId(row.id);
+      setShowForm(true);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK);
+  }, [routeMode, routeId, rows]);
+
+  const fillEditForm = (r: Dept) => {
     setForm({ code: r.code, name: r.name, parentId: r.parentId ?? '', note: r.note });
     setEditId(r.id);
     setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form.code || !form.name) return;

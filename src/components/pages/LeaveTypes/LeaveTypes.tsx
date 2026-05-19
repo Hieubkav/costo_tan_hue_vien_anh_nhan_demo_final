@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
@@ -19,6 +20,7 @@ type Filters = { code: string; name: string; description: string; note: string }
 type SortKey = 'code' | 'name' | 'description' | 'note';
 type SortDir = 'asc' | 'desc';
 const BLANK = { code: '', name: '', description: '', paid: true, note: '' };
+type RouteMode = 'list' | 'create' | 'edit';
 
 function ColFilter({ value, placeholder, onChange }: {
   value: string; placeholder: string; onChange: (v: string) => void;
@@ -57,7 +59,8 @@ function SortTh({
   );
 }
 
-export default function LeaveTypes() {
+export default function LeaveTypes({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows] = useState<LeaveType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,12 +110,29 @@ export default function LeaveTypes() {
 
   const clearFilters = () => setCol({ code: '', name: '', description: '', note: '' });
 
-  const openCreate = () => { setForm(BLANK); setEditId(null); setShowForm(true); };
-  const openEdit = (r: LeaveType) => {
+  const fillForm = (r: LeaveType) => {
     setForm({ code: r.code, name: r.name, description: r.description, paid: r.paid, note: r.note });
     setEditId(r.id); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); };
+  const openCreate = () => router.push('/leave-types/new');
+  const openEdit = (r: LeaveType) => router.push(`/leave-types/${r.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK);
+    if (routeMode !== 'list') router.push('/leave-types');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (row) fillForm(row);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK);
+  }, [routeMode, routeId, rows]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

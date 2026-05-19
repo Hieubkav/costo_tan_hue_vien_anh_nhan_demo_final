@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import styles from './ConfigMonth.module.css';
 import { MonthEntry } from '@/types/month';
 import { useApp } from '@/context/AppContext';
@@ -24,6 +25,7 @@ function defaultTo(monthStr: string) {
 
 
 const BLANK = { label: '', month: '', fromDate: '', toDate: '', note: '' };
+type RouteMode = 'list' | 'create' | 'edit' | 'copy';
 
 interface ColFilters { label: string; month: string; fromDate: string; toDate: string; note: string; }
 type SortKey = 'label' | 'month' | 'fromDate' | 'toDate' | 'note';
@@ -58,7 +60,8 @@ function ColFilterInput({ value, placeholder, onChange }: {
 }
 
 /* ── Main component ──────────────────────────────── */
-export default function ConfigMonth() {
+export default function ConfigMonth({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { currentMonth, refreshMonthList, activeMonthId } = useApp();
   const highlightRef = useRef<HTMLTableRowElement | null>(null);
 
@@ -137,12 +140,37 @@ export default function ConfigMonth() {
   const handleMonthChange = (val: string) =>
     setForm(f => ({ ...f, month: val, fromDate: defaultFrom(val), toDate: defaultTo(val) }));
 
-  const openCreate = () => { setForm(BLANK); setEditId(null); setCopyFromMonthId(''); setShowForm(true); };
-  const openEdit = (en: MonthEntry) => {
+  const fillForm = (en: MonthEntry) => {
     setForm({ label: en.label, month: en.month, fromDate: en.fromDate, toDate: en.toDate, note: en.note });
     setEditId(en.id); setCopyFromMonthId(''); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); setCopyFromMonthId(''); };
+  const openCreate = () => router.push('/months/new');
+  const openEdit = (en: MonthEntry) => router.push(`/months/${en.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK); setCopyFromMonthId('');
+    if (routeMode !== 'list') router.push('/months');
+  };
+  const closeCopy = () => {
+    setShowCopy(false);
+    if (routeMode === 'copy') router.push('/months');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setCopyFromMonthId(''); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const entry = entries.find(en => en.id === routeId);
+      if (entry) fillForm(entry);
+      return;
+    }
+    if (routeMode === 'copy') {
+      setShowCopy(true);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK); setCopyFromMonthId(''); setShowCopy(false);
+  }, [routeMode, routeId, entries]);
 
   /* ── Submit (Create / Update) ───────────────── */
   const handleSubmit = async (e: React.FormEvent) => {
@@ -252,7 +280,7 @@ export default function ConfigMonth() {
 
       await fetchMonths();
       refreshMonthList();
-      setShowCopy(false); setCopyFrom(''); setCopyTo('');
+      closeCopy(); setCopyFrom(''); setCopyTo('');
     } catch (err) {
       alert('Lỗi: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
@@ -293,7 +321,7 @@ export default function ConfigMonth() {
           <div className={styles.dividerV} />
 
           <button className={styles.btnAction}
-            onClick={() => setShowCopy(true)} disabled={loading} title="Sao chép cấu hình từ tháng khác">
+            onClick={() => router.push('/months/copy')} disabled={loading} title="Sao chép cấu hình từ tháng khác">
             <IconCopy /><span>Sao Chép Tháng</span>
           </button>
 
@@ -313,11 +341,11 @@ export default function ConfigMonth() {
 
       {/* ── Copy modal ── */}
       {showCopy && (
-        <div className={styles.formOverlay} onClick={e => e.target === e.currentTarget && setShowCopy(false)}>
+        <div className={styles.formOverlay} onClick={e => e.target === e.currentTarget && closeCopy()}>
           <div className={styles.formModal}>
             <div className={styles.formHeader}>
               <h2 className={styles.formTitle}><ClipboardList size={18} /> Sao Chép Tháng</h2>
-              <button className={styles.formClose} onClick={() => setShowCopy(false)}>✕</button>
+              <button className={styles.formClose} onClick={closeCopy}>✕</button>
             </div>
             <form onSubmit={handleCopy} className={styles.form}>
               <div className={styles.copyInfo}>
@@ -349,7 +377,7 @@ export default function ConfigMonth() {
                 <button type="submit" className={styles.btnPrimary} disabled={saving}>
                   {saving ? 'Đang xử lý…' : <><ClipboardList size={16} /> Sao chép</>}
                 </button>
-                <button type="button" className={styles.btnSecondary} onClick={() => setShowCopy(false)}>Hủy</button>
+                <button type="button" className={styles.btnSecondary} onClick={closeCopy}>Hủy</button>
               </div>
             </form>
           </div>

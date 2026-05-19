@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh, IconToggle } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
@@ -21,6 +22,7 @@ interface AllocRule {
 type Filters = { groupCode: string; groupName: string; name: string; paramKey: string; defaultParam: string; specificValue: string };
 const BLANK_FILTER: Filters = { groupCode: '', groupName: '', name: '', paramKey: '', defaultParam: '', specificValue: '' };
 const BLANK_FORM = { groupCode: '', groupName: '', name: '', defaultParam: '', specificValue: '' };
+type RouteMode = 'list' | 'create' | 'edit';
 
 /* ── 4 nhóm quy tắc chuẩn ─────────────────── */
 const PRESET_GROUPS = [
@@ -62,7 +64,8 @@ function ColFilter({ value, placeholder, onChange }: { value: string; placeholde
 }
 
 /* ── Main component ─────────────────────────── */
-export default function AllocRules() {
+export default function AllocRules({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows]     = useState<AllocRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,10 +102,14 @@ export default function AllocRules() {
 
   /* ── Form helpers ────────────────────────── */
   const openCreate = (groupCode = '', groupName = '') => {
+    if (!groupCode && !groupName) {
+      router.push('/alloc-rules/new');
+      return;
+    }
     setForm({ ...BLANK_FORM, groupCode, groupName });
     setEditId(null); setShowForm(true);
   };
-  const openEdit = (r: AllocRule) => {
+  const fillForm = (r: AllocRule) => {
     setForm({
       groupCode: r.groupCode, groupName: r.groupName,
       name: r.name, defaultParam: r.defaultParam,
@@ -110,7 +117,24 @@ export default function AllocRules() {
     });
     setEditId(r.id); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK_FORM); };
+  const openEdit = (r: AllocRule) => router.push(`/alloc-rules/${r.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK_FORM);
+    if (routeMode !== 'list') router.push('/alloc-rules');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK_FORM); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (row) fillForm(row);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK_FORM);
+  }, [routeMode, routeId, rows]);
 
   const handleGroupSelect = (code: string) => {
     const preset = PRESET_GROUPS.find(g => g.code === code);

@@ -5,49 +5,17 @@ import Topbar from '@/components/Topbar/Topbar';
 import { useApp } from '@/context/AppContext';
 
 import Dashboard from '@/components/pages/Dashboard/Dashboard';
-import Departments from '@/components/pages/Departments/Departments';
-import Shifts from '@/components/pages/Shifts/Shifts';
-import LeaveTypes from '@/components/pages/LeaveTypes/LeaveTypes';
-import SpecialGroups from '@/components/pages/SpecialGroups/SpecialGroups';
-import AllocRules from '@/components/pages/AllocRules/AllocRules';
-import AttendanceGrid from '@/components/pages/AttendanceGrid/AttendanceGrid';
-import ConfigMonth from '@/components/pages/ConfigMonth/ConfigMonth';
-import ImportEmployees from '@/components/pages/ImportEmployees/ImportEmployees';
-import AutoAlloc from '@/components/pages/AutoAlloc/AutoAlloc';
-import ExportConfig from '@/components/pages/ExportConfig/ExportConfig';
-import ExportAttendance from '@/components/pages/ExportAttendance/ExportAttendance';
-import UserManagement from '@/components/pages/UserManagement/UserManagement';
 
-function renderPage(page: string) {
-  switch (page) {
-    case 'dashboard':        return <Dashboard />;
-    case 'config-month':     return <ConfigMonth />;
-    case 'departments':      return <Departments />;
-    case 'shifts':           return <Shifts />;
-    case 'leave-types':      return <LeaveTypes />;
-    case 'special-groups':   return <SpecialGroups />;
-    case 'alloc-rules':      return <AllocRules />;
-    case 'attendance-grid':  return <AttendanceGrid />;
-    case 'import-employees': return <ImportEmployees />;
-    case 'export-config':    return <ExportConfig />;
-    case 'auto-alloc':      return <AutoAlloc />;
-    case 'export-attendance': return <ExportAttendance />;
-    case 'user-management': return <UserManagement />;
-    default:
-      return <Dashboard />;
-  }
-}
-
-export default function MainLayout() {
-  const { currentPage, sidebarCollapsed } = useApp();
+export default function MainLayout({ children }: { children?: React.ReactNode }) {
+  const { sidebarCollapsed } = useApp();
 
   return (
     <div className={styles.layout}>
       <Sidebar />
       <div className={`${styles.content} ${sidebarCollapsed ? styles.contentExpanded : ''}`}>
         <Topbar />
-        <main className={styles.main} key={currentPage}>
-          {renderPage(currentPage)}
+        <main className={styles.main}>
+          {children ?? <Dashboard />}
         </main>
       </div>
     </div>

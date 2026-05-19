@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import styles from './ImportEmployees.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconRefresh } from '@/lib/icons';
@@ -45,6 +46,7 @@ const BLANK = {
   lateMinutes: '', phepNam: '',
   days: Array(DAY_COUNT).fill(''),
 };
+type RouteMode = 'list' | 'create' | 'edit';
 
 function getDay(emp: Employee, i: number): string {
   return (emp as unknown as Record<string, unknown>)[`day_${i + 1}`] as string ?? '';
@@ -118,7 +120,8 @@ function LimitSelector({ total, shown, limit, onLimit }: {
   );
 }
 
-export default function ImportEmployees() {
+export default function ImportEmployees({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows] = useState<Employee[]>([]);
   const [depts, setDepts] = useState<{ id: string; code: string; name: string }[]>([]);
@@ -291,7 +294,7 @@ export default function ImportEmployees() {
     finally { setBulkSaving(false); }
   };
 
-  const openEdit = (r: Employee) => {
+  const fillForm = (r: Employee) => {
     setForm({
       code: r.code, name: r.name, departmentId: r.departmentId,
       specialGroup: r.specialGroup, groupCodeEndDate: r.groupCodeEndDate,
@@ -301,7 +304,25 @@ export default function ImportEmployees() {
     });
     setEditId(r.id); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); };
+  const openCreate = () => router.push('/employees/new');
+  const openEdit = (r: Employee) => router.push(`/employees/${r.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK);
+    if (routeMode !== 'list') router.push('/employees');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (row) fillForm(row);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK);
+  }, [routeMode, routeId, rows]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form.code || !form.name) return;
@@ -370,6 +391,10 @@ export default function ImportEmployees() {
           )}
         </div>
         <div className={s.actionBarRight}>
+          <button className={`${s.btnAction} ${s.btnActionPrimary}`} onClick={openCreate} disabled={loading}>
+            <Plus size={14} /><span>Thêm Mới</span>
+          </button>
+          <div className={s.dividerV} />
           <button className={s.btnAction} onClick={() => window.open('/api/employees/import', '_blank')} title="Tải mẫu Excel"><IconDownload /><span>Tải Mẫu</span></button>
           <button className={`${s.btnAction} ${s.btnActionGreen}`} onClick={() => fileRef.current?.click()} disabled={importing}>
             {importing ? <span className={s.spinning}><IconUpload /></span> : <IconUpload />}

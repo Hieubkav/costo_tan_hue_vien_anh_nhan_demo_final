@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
@@ -18,6 +19,7 @@ type Filters = { code: string; name: string; note: string };
 type SortKey = 'code' | 'name' | 'workHours' | 'note';
 type SortDir = 'asc' | 'desc';
 const BLANK = { code: '', name: '', workHours: 8, note: '' };
+type RouteMode = 'list' | 'create' | 'edit';
 
 function ColFilter({ value, placeholder, onChange }: {
   value: string; placeholder: string; onChange: (v: string) => void;
@@ -50,7 +52,8 @@ function SortTh({ label, sortKey, current, dir, onSort, className }: {
   );
 }
 
-export default function SpecialGroups() {
+export default function SpecialGroups({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows] = useState<SpecialGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,12 +105,29 @@ export default function SpecialGroups() {
 
   const clearFilters = () => setCol({ code: '', name: '', note: '' });
 
-  const openCreate = () => { setForm(BLANK); setEditId(null); setShowForm(true); };
-  const openEdit = (r: SpecialGroup) => {
+  const fillForm = (r: SpecialGroup) => {
     setForm({ code: r.code, name: r.name, workHours: r.workHours ?? 8, note: r.note });
     setEditId(r.id); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); };
+  const openCreate = () => router.push('/special-groups/new');
+  const openEdit = (r: SpecialGroup) => router.push(`/special-groups/${r.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK);
+    if (routeMode !== 'list') router.push('/special-groups');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (row) fillForm(row);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK);
+  }, [routeMode, routeId, rows]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setSaving(true);

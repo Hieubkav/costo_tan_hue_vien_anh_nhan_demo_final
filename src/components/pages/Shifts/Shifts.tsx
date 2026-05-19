@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import s from '@/styles/table.module.css';
 import ss from './Shifts.module.css';
 import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
@@ -52,6 +53,7 @@ const OT_CALC_OPTIONS = [
   'Tính từ giờ vào (tối)',
   'Không tính tăng ca',
 ];
+type RouteMode = 'list' | 'create' | 'edit';
 
 /* ── Sub-components ───────────────────────────── */
 function ColFilter({ value, placeholder, onChange }: { value: string; placeholder: string; onChange: (v: string) => void }) {
@@ -89,7 +91,8 @@ function SortTh({
 }
 
 /* ── Main ─────────────────────────────────────── */
-export default function Shifts() {
+export default function Shifts({ routeMode = 'list', routeId }: { routeMode?: RouteMode; routeId?: string }) {
+  const router = useRouter();
   const { activeMonthId } = useApp();
   const [rows, setRows] = useState<Shift[]>([]);
   const [depts, setDepts] = useState<Dept[]>([]);
@@ -172,8 +175,7 @@ export default function Shifts() {
   const setField = <K extends keyof typeof BLANK>(k: K, v: (typeof BLANK)[K]) =>
     setForm(f => ({ ...f, [k]: v }));
 
-  const openCreate = () => { setForm(BLANK); setEditId(null); setShowForm(true); };
-  const openEdit = (r: Shift) => {
+  const fillForm = (r: Shift) => {
     setForm({
       name: r.name,
       departmentId: r.departmentId ?? '',
@@ -190,7 +192,25 @@ export default function Shifts() {
     });
     setEditId(r.id); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setEditId(null); setForm(BLANK); };
+  const openCreate = () => router.push('/shifts/new');
+  const openEdit = (r: Shift) => router.push(`/shifts/${r.id}/edit`);
+  const closeForm = () => {
+    setShowForm(false); setEditId(null); setForm(BLANK);
+    if (routeMode !== 'list') router.push('/shifts');
+  };
+
+  useEffect(() => {
+    if (routeMode === 'create') {
+      setForm(BLANK); setEditId(null); setShowForm(true);
+      return;
+    }
+    if (routeMode === 'edit' && routeId) {
+      const row = rows.find(r => r.id === routeId);
+      if (row) fillForm(row);
+      return;
+    }
+    setShowForm(false); setEditId(null); setForm(BLANK);
+  }, [routeMode, routeId, rows]);
 
   /* submit */
   const handleSubmit = async (e: React.FormEvent) => {

@@ -1,5 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import styles from './Sidebar.module.css';
 import { useApp } from '@/context/AppContext';
 import { PageKey } from '@/types';
@@ -24,6 +26,7 @@ import {
 
 interface NavItem {
   key: PageKey;
+  href: string;
   icon: LucideIcon;
   label: string;
   badge?: string;
@@ -38,27 +41,27 @@ interface NavGroup {
 
 /* ── Quản lý chung ─────────────────────────────── */
 const MODULE0: NavItem[] = [
-  { key: 'dashboard', icon: Table2, label: 'Tổng Quan' },
-  { key: 'config-month', icon: CalendarDays, label: 'Tháng Phân Bổ' },
-  { key: 'user-management', icon: UserRound, label: 'Tài Khoản' },
+  { key: 'dashboard', href: '/dashboard', icon: Table2, label: 'Tổng Quan' },
+  { key: 'config-month', href: '/months', icon: CalendarDays, label: 'Tháng Phân Bổ' },
+  { key: 'user-management', href: '/users', icon: UserRound, label: 'Tài Khoản' },
 ];
 
 /* ── Module I – Cấu hình ───────────────────────── */
 const MODULE1: NavItem[] = [
-  { key: 'departments',      icon: Building2, label: 'Phòng Ban' },
-  { key: 'shifts',           icon: Clock3, label: 'Ca Làm Việc' },
-  { key: 'leave-types',      icon: ClipboardList, label: 'Loại Nghỉ Phép' },
-  { key: 'special-groups',   icon: UsersRound, label: 'Nhóm Đặc Thù' },
-  { key: 'import-employees', icon: Upload, label: 'Import Nhân Viên' },
-  { key: 'alloc-rules',      icon: Settings, label: 'Quy Tắc Phân Bổ' },
-  { key: 'export-config',    icon: Download, label: 'Xuất Cấu Hình' },
+  { key: 'departments',      href: '/departments', icon: Building2, label: 'Phòng Ban' },
+  { key: 'shifts',           href: '/shifts', icon: Clock3, label: 'Ca Làm Việc' },
+  { key: 'leave-types',      href: '/leave-types', icon: ClipboardList, label: 'Loại Nghỉ Phép' },
+  { key: 'special-groups',   href: '/special-groups', icon: UsersRound, label: 'Nhóm Đặc Thù' },
+  { key: 'import-employees', href: '/employees', icon: Upload, label: 'Nhân Viên' },
+  { key: 'alloc-rules',      href: '/alloc-rules', icon: Settings, label: 'Quy Tắc Phân Bổ' },
+  { key: 'export-config',    href: '/exports/config', icon: Download, label: 'Xuất Cấu Hình' },
 ];
 
 /* ── Module II – Phân bổ chấm công ────────────── */
 const MODULE2: NavItem[] = [
-  { key: 'auto-alloc',        icon: Bot, label: 'Phân Bổ Tự Động' },
-  { key: 'attendance-grid',   icon: Table2, label: 'Bảng Chấm Công', badge: 'Mới' },
-  { key: 'export-attendance', icon: FileSpreadsheet, label: 'Xuất Báo Cáo' },
+  { key: 'auto-alloc',        href: '/auto-alloc', icon: Bot, label: 'Phân Bổ Tự Động' },
+  { key: 'attendance-grid',   href: '/attendance', icon: Table2, label: 'Bảng Chấm Công', badge: 'Mới' },
+  { key: 'export-attendance', href: '/exports/attendance', icon: FileSpreadsheet, label: 'Xuất Báo Cáo' },
 ];
 
 const GROUPS: NavGroup[] = [
@@ -67,18 +70,26 @@ const GROUPS: NavGroup[] = [
   { id: 'distribution', title: 'Module II – Phân bổ chấm công', icon: Bot, items: MODULE2 },
 ];
 
-function NavList({ items, currentPage, navigate, collapsed }: {
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavList({ items, currentPage, pathname, navigate, collapsed }: {
   items: NavItem[];
   currentPage: string;
+  pathname: string;
   navigate: (k: PageKey) => void;
   collapsed: boolean;
 }) {
   return (
     <>
-      {items.map(item => (
-        <button
+      {items.map(item => {
+        const active = currentPage === item.key || isActivePath(pathname, item.href);
+        return (
+        <Link
           key={item.key}
-          className={`${styles.subItem} ${currentPage === item.key ? styles.subActive : ''}`}
+          href={item.href}
+          className={`${styles.subItem} ${active ? styles.subActive : ''}`}
           onClick={() => navigate(item.key)}
           title={collapsed ? item.label : undefined}
         >
@@ -89,20 +100,21 @@ function NavList({ items, currentPage, navigate, collapsed }: {
           {!collapsed && item.badge && (
             <span className={styles.badge}>{item.badge}</span>
           )}
-        </button>
-      ))}
+        </Link>
+      )})}
     </>
   );
 }
 
-function NavGroupItem({ group, currentPage, navigate, collapsed, onCollapsedOpen }: {
+function NavGroupItem({ group, currentPage, pathname, navigate, collapsed, onCollapsedOpen }: {
   group: NavGroup;
   currentPage: PageKey;
+  pathname: string;
   navigate: (k: PageKey) => void;
   collapsed: boolean;
   onCollapsedOpen: () => void;
 }) {
-  const active = group.items.some(item => item.key === currentPage);
+  const active = group.items.some(item => item.key === currentPage || isActivePath(pathname, item.href));
   const [manualOpen, setManualOpen] = useState(false);
   const isOpen = !collapsed && (manualOpen || active);
   const GroupIcon = group.icon;
@@ -135,7 +147,7 @@ function NavGroupItem({ group, currentPage, navigate, collapsed, onCollapsedOpen
 
       <div className={`${styles.subMenu} ${isOpen ? styles.subMenuOpen : ''}`}>
         <div className={styles.subMenuInner}>
-          <NavList items={group.items} currentPage={currentPage} navigate={navigate} collapsed={collapsed} />
+          <NavList items={group.items} currentPage={currentPage} pathname={pathname} navigate={navigate} collapsed={collapsed} />
         </div>
       </div>
     </div>
@@ -144,10 +156,11 @@ function NavGroupItem({ group, currentPage, navigate, collapsed, onCollapsedOpen
 
 export default function Sidebar() {
   const { currentPage, setCurrentPage, sidebarCollapsed, toggleSidebar } = useApp();
+  const pathname = usePathname();
   const navigate = (key: PageKey) => setCurrentPage(key);
   const activeGroupTitle = useMemo(
-    () => GROUPS.find(group => group.items.some(item => item.key === currentPage))?.title,
-    [currentPage],
+    () => GROUPS.find(group => group.items.some(item => item.key === currentPage || isActivePath(pathname, item.href)))?.title,
+    [currentPage, pathname],
   );
 
   return (
@@ -177,6 +190,7 @@ export default function Sidebar() {
               key={group.id}
               group={group}
               currentPage={currentPage}
+              pathname={pathname}
               navigate={navigate}
               collapsed={sidebarCollapsed}
               onCollapsedOpen={toggleSidebar}
