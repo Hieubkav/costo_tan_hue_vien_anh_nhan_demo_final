@@ -137,7 +137,7 @@ export default function Shifts() {
     } catch { setDepts([]); }
   }, [activeMonthId]);
 
-  useEffect(() => { load(); loadDepts(); }, [load, loadDepts]);
+  useEffect(() => { void load(); void loadDepts(); }, [load, loadDepts]);
 
   /* filter + sort */
   const filtered = useMemo(() => {
@@ -159,7 +159,7 @@ export default function Shifts() {
       }
       if (sortKey === 'isDefault') { va = a.isDefault ? '1' : '0'; vb = b.isDefault ? '1' : '0'; }
       else if (sortKey === 'departmentName') { va = (a.departmentName ?? '').toLowerCase(); vb = (b.departmentName ?? '').toLowerCase(); }
-      else { va = String((a as unknown as Record<string, unknown>)[sortKey] ?? '').toLowerCase(); vb = String((b as unknown as Record<string, unknown>)[sortKey] ?? '').toLowerCase(); }
+      else { va = String((a as unknown as Record<string, string | number | boolean | null | undefined>)[sortKey] ?? '').toLowerCase(); vb = String((b as unknown as Record<string, string | number | boolean | null | undefined>)[sortKey] ?? '').toLowerCase(); }
       return sortDir === 'asc' ? (va as string).localeCompare(vb as string, 'vi') : (vb as string).localeCompare(va as string, 'vi');
     });
   }, [rows, col, sortKey, sortDir]);
@@ -258,7 +258,7 @@ export default function Shifts() {
         <div className={s.actionBarRight}>
           <button className={`${s.btnAction} ${s.btnActionPrimary}`} onClick={openCreate} disabled={loading}><IconPlus /><span>Thêm Mới</span></button>
           <div className={s.dividerV} />
-          <button className={s.btnAction} onClick={() => { load(); loadDepts(); }} disabled={loading}><span className={loading ? s.spinning : ''}><IconRefresh /></span></button>
+          <button className={s.btnAction} onClick={() => { void load(); void loadDepts(); }} disabled={loading}><span className={loading ? s.spinning : ''}><IconRefresh /></span></button>
         </div>
       </div>
 

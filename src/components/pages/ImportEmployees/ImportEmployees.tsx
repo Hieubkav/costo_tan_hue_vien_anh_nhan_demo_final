@@ -2,7 +2,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import s from '@/styles/table.module.css';
 import styles from './ImportEmployees.module.css';
-import { IconEdit, IconDelete, IconSearch, IconClearX, IconPlus, IconRefresh } from '@/lib/icons';
+import { IconEdit, IconDelete, IconSearch, IconClearX, IconRefresh } from '@/lib/icons';
 import { useApp } from '@/context/AppContext';
 import { AlertTriangle, Bell, CheckCircle2, Download, Edit3, Info, Link2, Plus, Save, Search, Trash2, Upload, XCircle } from 'lucide-react';
 
@@ -133,7 +133,6 @@ export default function ImportEmployees() {
   const [form, setForm] = useState(BLANK);
   const [deleteId, setDeleteId]     = useState<string | null>(null);
   const [clearAll, setClearAll]     = useState(false);
-  const [relinking, setRelinking]   = useState(false);
   const [relinkResult, setRelinkResult] = useState<{ linked: number; notFound: string[]; totalChecked: number } | null>(null);
   const [importing, setImporting]   = useState(false);
   const [importResult, setImportResult] = useState<{
@@ -189,7 +188,7 @@ export default function ImportEmployees() {
     finally { setLoading(false); }
   }, [activeMonthId, limit]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
 
   // col.departmentName: '' = tất cả | '__EMPTY__' = chưa có PB | tên/code = tìm kiếm
@@ -237,7 +236,7 @@ export default function ImportEmployees() {
   };
   const toggleRow = (id: string) => setSelectedIds(prev => {
     const next = new Set(prev);
-    next.has(id) ? next.delete(id) : next.add(id);
+    if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
 
@@ -292,7 +291,6 @@ export default function ImportEmployees() {
     finally { setBulkSaving(false); }
   };
 
-  const openCreate = () => { setForm(BLANK); setEditId(null); setShowForm(true); };
   const openEdit = (r: Employee) => {
     setForm({
       code: r.code, name: r.name, departmentId: r.departmentId,
@@ -342,16 +340,6 @@ export default function ImportEmployees() {
     finally { setSaving(false); setClearAll(false); }
   };
 
-  const doRelink = async () => {
-    setRelinking(true);
-    try {
-      const res = await fetch(`/api/employees/relink?month=${activeMonthId}`, { method: 'POST' });
-      const data = await res.json();
-      setRelinkResult(data);
-      await load();
-    } catch { /* ignore */ }
-    finally { setRelinking(false); }
-  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;

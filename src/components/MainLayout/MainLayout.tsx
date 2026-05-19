@@ -11,7 +11,6 @@ import LeaveTypes from '@/components/pages/LeaveTypes/LeaveTypes';
 import SpecialGroups from '@/components/pages/SpecialGroups/SpecialGroups';
 import AllocRules from '@/components/pages/AllocRules/AllocRules';
 import AttendanceGrid from '@/components/pages/AttendanceGrid/AttendanceGrid';
-import PlaceholderPage from '@/components/pages/PlaceholderPage/PlaceholderPage';
 import ConfigMonth from '@/components/pages/ConfigMonth/ConfigMonth';
 import ImportEmployees from '@/components/pages/ImportEmployees/ImportEmployees';
 import AutoAlloc from '@/components/pages/AutoAlloc/AutoAlloc';

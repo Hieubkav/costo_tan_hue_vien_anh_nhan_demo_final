@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const monthId = form.get('monthId') as string | null;
     if (!file || !monthId) return NextResponse.json({ error: 'Thiếu file hoặc monthId' }, { status: 400 });
     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    const rows = XLSX.utils.sheet_to_json<Record<string, string | number | boolean>>(wb.Sheets[wb.SheetNames[0]], { defval: '' });
     const client = getConvexClient();
     const depts = await client.query(api.apiAdapters.listDepartments, { monthId: monthId as any });
     const deptByCode = new Map<string, string>();

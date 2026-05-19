@@ -313,7 +313,7 @@ export function placePNAtEndOfRestPeriod(
 export function generateCalendarArray(
   month: number, year: number,
   inputArray: number[],
-  params: AllocParams,
+  _params: AllocParams,
 ): number[] {
   const arr = [...inputArray];
   while (arr.length < 31) arr.push(0);
@@ -400,7 +400,7 @@ export function generateDayResults(
   shift1: ShiftInfo | null,
   shift2: ShiftInfo | null,
   groupWorkHours: number | null,  // null = không phải nhóm ĐT; số = giờ làm thực tế (VD: 7)
-  params: AllocParams,
+  _params: AllocParams,
 ): DayResult[] {
   const results: DayResult[] = [];
 
@@ -636,7 +636,7 @@ export function step6_generateTime(
   shift1: ShiftInfo | null,
   shift2: ShiftInfo | null,
   groupWorkHours: number | null,  // null = bình thường; số = giờ làm nhóm ĐT
-  params: AllocParams,
+  _params: AllocParams,
 ): { checkIn: string; checkOut: string } {
   if (dayType === 1) return { checkIn: '00:00', checkOut: '00:00' };
   if (dayType === 2) return { checkIn: 'PN', checkOut: 'PN' };

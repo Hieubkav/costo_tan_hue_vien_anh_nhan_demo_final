@@ -19,13 +19,6 @@ function monthLabel(month: { month: number; year: number }) {
   return `${String(month.month).padStart(2, "0")}/${month.year}`;
 }
 
-function tokenFromDayType(value: string | number) {
-  const map: Record<number, string> = { 0: "X", 1: "LP", 2: "PN", 3: "Ô", 4: "TS", 5: "DS", 6: "O", 7: "NL", 8: "OF", 9: "P", 10: "X/2", 11: "LL", 12: "LN" };
-  if (typeof value === "number") return map[value] ?? String(value);
-  const numeric = Number(value);
-  if (Number.isFinite(numeric) && String(numeric) === value) return map[numeric] ?? value;
-  return value;
-}
 
 function fromDate(month: { month: number; year: number }) {
   return `01/${String(month.month).padStart(2, "0")}/${month.year}`;

@@ -77,7 +77,7 @@ export default function SpecialGroups() {
     try { setRows(await (await fetch(`/api/special-groups?month=${activeMonthId}`)).json()); }
     finally { setLoading(false); }
   }, [activeMonthId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => {
     const base = rows.filter(r =>

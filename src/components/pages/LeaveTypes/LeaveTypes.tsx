@@ -84,7 +84,7 @@ export default function LeaveTypes() {
     try { setRows(await (await fetch(`/api/leave-types?month=${activeMonthId}`)).json()); }
     finally { setLoading(false); }
   }, [activeMonthId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => {
     const base = rows.filter(r =>

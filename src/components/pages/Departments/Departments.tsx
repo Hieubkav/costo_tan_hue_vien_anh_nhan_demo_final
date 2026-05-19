@@ -91,7 +91,7 @@ export default function Departments() {
     catch (e) { setError(String(e)); }
     finally { setLoading(false); }
   }, [activeMonthId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => {
     const base = rows.filter(r =>
@@ -153,7 +153,7 @@ export default function Departments() {
   };
 
   const toggleActive = async (id: string) => {
-    await fetch(`/api/departments/${id}`, { method: 'PATCH' }); load();
+    await fetch(`/api/departments/${id}`, { method: 'PATCH' }); void load();
   };
 
   const doDelete = async () => {

@@ -1,7 +1,6 @@
 'use client';
 import { useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useApp } from '@/context/AppContext';
-import s from '@/styles/table.module.css';
 import styles from './AutoAlloc.module.css';
 import {
   AlertTriangle,
@@ -79,10 +78,6 @@ const STEPS = [
   { num: 6, apiNum: 7, key: 'step6Done', label: 'Kết quả', icon: LineChart, editable: false, viewOnly: true },
 ];
 
-const DAY_TYPE_COLOR: Record<number, string> = {
-  0: '#16a34a', 1: '#64748b', 2: '#7c3aed', 3: '#dc2626',
-  4: '#db2777', 5: '#0d9488', 6: '#ea580c', 7: '#2563eb', 8: '#6b7280', 9: '#0891b2',
-};
 // Code có nghĩa = mã từ SYMBOL_TO_CODE (engine): 0=X,1=LP,2=PN,3=Ô,4=TS,5=DS,6=O,7=NL,8=OF,9=P
 const DAY_TYPE_LABEL: Record<number, string> = {
   0: 'Làm (X)', 1: 'Nghỉ lịch (LP)', 2: 'Phép năm (PN)', 3: 'Ốm (Ô)', 4: 'Thai sản (TS)',
@@ -101,7 +96,7 @@ type StepData = Record<number, StepPage>;
 type StepCache = Record<number, Record<string, StepPage>>;
 
 export default function AutoAlloc() {
-  const { activeMonthId, activeMonthLabel } = useApp();
+  const { activeMonthId } = useApp();
   const [activeStep, setActiveStep] = useState(1);
   const [status, setStatus] = useState<StepStatus>({});
   const [stepData, setStepData] = useState<StepData>({});
@@ -122,7 +117,7 @@ export default function AutoAlloc() {
   }, [activeMonthId]);
 
   useEffect(() => {
-    refreshStatus();
+    void refreshStatus();
     setStepData({}); setStepCache({}); setPageNum({});
   }, [activeMonthId, refreshStatus]);
 
@@ -279,7 +274,7 @@ export default function AutoAlloc() {
                 setPageSizes(prev => ({ ...prev, [activeStep]: sz }));
                 setStepCache(prev => { const n = { ...prev }; delete n[activeStep]; return n; });
                 setStepData(prev => { const n = { ...prev }; delete n[activeStep]; return n; });
-                loadStepData(activeStep, 1, sz);
+                void loadStepData(activeStep, 1, sz);
               }}
             />
           )}
@@ -335,7 +330,7 @@ function CompletionModal({ stepNum, stepLabel, stepIcon: StepIcon, elapsedSec, o
 /* === Pagination === */
 const PAGE_SIZES = [100, 500, 1000, 999999] as const;
 const SIZE_LABELS: Record<number, string> = { 100: '100', 500: '500', 1000: '1000', 999999: 'Tất cả' };
-function Pagination({ total, limit, pageSize, onPage, onSizeChange }: {
+function Pagination({ total, pageSize, onPage, onSizeChange }: {
   page: number; totalPages: number; total: number; limit: number; pageSize: number;
   onPage: (p: number) => void; onSizeChange: (sz: number) => void;
 }) {
@@ -646,7 +641,7 @@ function OtLateGrid({ rows }: { rows: Record<string, unknown>[] }) {
 /* === TimeGrid (Step 5) === */
 function TimeGrid({ rows }: { rows: Record<string, unknown>[] }) {
   const IN_BG = '#f0fdf4', IN_CLR = '#15803d';
-  const OUT_BG = '#eff6ff', OUT_CLR = '#1d4ed8';
+  const OUT_CLR = '#1d4ed8';
   const [fCode, setFCode] = useState('');
   const [fName, setFName] = useState('');
   const [fDept, setFDept] = useState('');
@@ -842,7 +837,7 @@ function ValidatePanel({ monthId, onlyIds, title, subtitle, btnId }: { monthId: 
 }
 
 /* === StepView === */
-function StepView({ step, data, onLoad, done, monthId }: {
+function StepView({ step, data, onLoad, done: _done, monthId }: {
   step: number; data: unknown[] | undefined; onLoad: () => void; done: boolean; monthId: string;
 }) {
   useEffect(() => { if (!data) onLoad(); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps

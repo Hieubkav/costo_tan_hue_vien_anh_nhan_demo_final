@@ -105,7 +105,7 @@ export default function ConfigMonth() {
     }
   }, []);
 
-  useEffect(() => { fetchMonths(); }, [fetchMonths]);
+  useEffect(() => { void fetchMonths(); }, [fetchMonths]);
 
   // Scroll đến hàng được highlight khi tháng chọn thay đổi
   useEffect(() => {

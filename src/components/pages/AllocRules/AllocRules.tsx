@@ -85,7 +85,7 @@ export default function AllocRules() {
       setRows(Array.isArray(data) ? data : []);
     } finally { setLoading(false); }
   }, [activeMonthId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   /* ── Filter ──────────────────────────────── */
   const filtered = useMemo(() => rows.filter(r =>
@@ -142,7 +142,7 @@ export default function AllocRules() {
     finally { setSaving(false); }
   };
 
-  const toggleActive = async (id: string) => { await fetch(`/api/alloc-rules/${id}`, { method: 'PATCH' }); load(); };
+  const toggleActive = async (id: string) => { await fetch(`/api/alloc-rules/${id}`, { method: 'PATCH' }); void load(); };
   const doDelete = async () => {
     if (!deleteId) return; setSaving(true);
     await fetch(`/api/alloc-rules/${deleteId}`, { method: 'DELETE' });
